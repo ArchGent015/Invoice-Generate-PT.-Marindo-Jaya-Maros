@@ -1,0 +1,2186 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoice System - PT. MARINDO JAYA MAROS</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            50: '#f0f5fa',
+                            100: '#dce7f3',
+                            200: '#bed4ea',
+                            300: '#92b7dc',
+                            400: '#5f92ca',
+                            500: '#3b74b8',
+                            600: '#2a5a9a',
+                            700: '#23497d',
+                            800: '#1e3e68',
+                            900: '#102642',
+                            950: '#0a182b',
+                        },
+                        ocean: {
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Pengaturan Khusus Tampilan Layar & Cetak (A4 Print Out) */
+        body {
+            background-color: #f1f5f9;
+            color: #1e293b;
+        }
+
+        /* Input styling agar terlihat bersih seperti dokumen resmi namun tetap mudah diedit */
+        .doc-input {
+            background-color: transparent;
+            border: 1px dashed transparent;
+            border-radius: 4px;
+            transition: all 0.15s ease;
+        }
+        .doc-input:hover, .doc-input:focus {
+            background-color: #f8fafc;
+            border-color: #94a3b8;
+            outline: none;
+        }
+        .doc-input-box {
+            background-color: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            transition: all 0.15s ease;
+        }
+        .doc-input-box:focus {
+            background-color: #ffffff;
+            border-color: #23497d;
+            box-shadow: 0 0 0 3px rgba(35, 73, 125, 0.12);
+            outline: none;
+        }
+
+        /* Input khusus di dalam tabel agar jelas terlihat saat pengisian di layar */
+        .table-field-input {
+            background-color: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 5px;
+            transition: all 0.15s ease;
+        }
+        .table-field-input:hover {
+            background-color: #f1f5f9;
+            border-color: #94a3b8;
+        }
+        .table-field-input:focus {
+            background-color: #ffffff;
+            border-color: #0284c7;
+            box-shadow: 0 0 0 2.5px rgba(14, 165, 233, 0.22);
+            outline: none;
+        }
+
+        /* Kertas A4 Preview di Layar */
+        .a4-paper {
+            width: 100%;
+            max-width: 210mm;
+            min-height: 297mm;
+            margin: 0 auto;
+            background: #ffffff;
+            box-shadow: 0 10px 30px -5px rgba(15, 23, 42, 0.12);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        /* Pengaturan Print / Cetak PDF - Hanya Mencetak Lembar Invoice (.a4-paper) */
+        @page {
+            size: A4 portrait;
+            margin: 1cm;
+        }
+
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 1cm;
+            }
+            html, body {
+                width: 100% !important;
+                height: auto !important;
+                background: #ffffff !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            /* Sembunyikan seluruh elemen UI di luar lembar invoice */
+            body > *:not(main#view-editor),
+            main#view-editor > *:not(.a4-paper),
+            .no-print {
+                display: none !important;
+            }
+            main#view-editor {
+                display: block !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                width: 100% !important;
+            }
+            .print-only {
+                display: block !important;
+            }
+            .a4-paper {
+                display: flex !important;
+                flex-direction: column !important;
+                justify-content: space-between !important;
+                box-shadow: none !important;
+                border: none !important;
+                border-radius: 0 !important;
+                margin: 0 auto !important;
+                padding: 2rem !important;
+                max-width: 210mm !important;
+                width: 210mm !important;
+                min-height: 297mm !important;
+                overflow: hidden !important;
+                box-sizing: border-box !important;
+            }
+            /* Paksa layout desktop (grid & flex) tetap utuh saat print */
+            .a4-paper .sm\:flex-row,
+            .a4-paper .md\:flex-row {
+                flex-direction: row !important;
+            }
+            .a4-paper .sm\:w-3\/5 {
+                width: 60% !important;
+            }
+            .a4-paper .sm\:w-2\/5 {
+                width: 40% !important;
+            }
+            .a4-paper .md\:w-auto {
+                width: auto !important;
+            }
+            .a4-paper .md\:flex-1 {
+                flex: 1 1 0% !important;
+            }
+            .a4-paper .md\:min-w-\[245px\] {
+                min-width: 245px !important;
+            }
+            .a4-paper .sm\:text-right {
+                text-align: right !important;
+            }
+            .a4-paper .sm\:items-end {
+                align-items: flex-end !important;
+            }
+            .a4-paper .sm\:grid-cols-2 {
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            }
+            .a4-paper .md\:grid-cols-12 {
+                grid-column: span 12 / span 12 !important;
+            }
+            /* Pertahankan tampilan input & textarea agar sesuai dengan tampilan generator */
+            .doc-input,
+            .table-field-input {
+                border: none !important;
+                background: transparent !important;
+                padding-left: 0 !important;
+                padding-right: 0 !important;
+                box-shadow: none !important;
+                resize: none !important;
+                overflow: visible !important;
+            }
+            .doc-input-box {
+                background-color: #f8fafc !important;
+                border: 1px solid #cbd5e1 !important;
+                border-radius: 5px !important;
+                box-shadow: none !important;
+                resize: none !important;
+                color: #0f172a !important;
+                overflow: visible !important;
+            }
+            /* Pastikan kontainer tabel tidak memotong konten dan header tabel berulang rapi */
+            .overflow-x-auto {
+                overflow: visible !important;
+            }
+            table {
+                page-break-inside: auto !important;
+            }
+            tr {
+                page-break-inside: avoid !important;
+                page-break-after: auto !important;
+            }
+            thead {
+                display: table-header-group !important;
+            }
+            /* Hindari pemotongan kotak ringkasan, rekening, dan tanda tangan */
+            .print-avoid-break {
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+            /* Sembunyikan ikon kalender/panah input saat print */
+            input[type="date"]::-webkit-inner-spin-button,
+            input[type="date"]::-webkit-calendar-picker-indicator,
+            input[type="number"]::-webkit-inner-spin-button,
+            input[type="number"]::-webkit-outer-spin-button {
+                display: none !important;
+                -webkit-appearance: none !important;
+                margin: 0 !important;
+            }
+            select {
+                -webkit-appearance: none !important;
+                -moz-appearance: none !important;
+                appearance: none !important;
+                background: transparent !important;
+            }
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-navy-800 selection:text-white">
+
+    <!-- Toast Notification Container (Pengganti alert()) -->
+    <div id="toast-container" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Custom Confirmation Modal (Pengganti confirm()) -->
+    <div id="confirm-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-xl max-w-md w-full p-6 shadow-2xl border border-slate-200 transform transition-all">
+            <div class="flex items-center gap-3 text-navy-900 mb-3">
+                <div class="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+                <h3 id="confirm-title" class="font-display font-bold text-lg">Konfirmasi Tindakan</h3>
+            </div>
+            <p id="confirm-message" class="text-slate-600 text-sm mb-6 leading-relaxed">Apakah Anda yakin ingin melanjutkan tindakan ini?</p>
+            <div class="flex justify-end gap-2.5">
+                <button id="confirm-cancel" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition">Batal</button>
+                <button id="confirm-ok" class="px-4 py-2 rounded-lg text-sm font-medium text-white bg-navy-800 hover:bg-navy-900 transition">Ya, Lanjutkan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- NAVBAR & TOOLBAR ATAS (Disembunyikan saat Print) -->
+    <header class="no-print sticky top-0 z-40 bg-navy-950 text-white border-b border-navy-800 shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
+                <!-- Brand Title -->
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-ocean-500 to-navy-600 flex items-center justify-center shadow-inner border border-ocean-400/30">
+                            <i data-lucide="anchor" class="w-5 h-5 text-white"></i>
+                        </div>
+                        <div>
+                            <h1 class="font-display font-bold text-base sm:text-lg tracking-wide leading-tight">PT. MARINDO JAYA MAROS</h1>
+                            <p class="text-xs text-navy-200">Sistem Billing & Rekapitulasi Invoice Perikanan</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Navigation Tabs & Primary Actions -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <!-- Tab Switcher -->
+                    <div class="bg-navy-900 p-1 rounded-lg flex items-center border border-navy-800 mr-auto md:mr-2">
+                        <button onclick="switchTab('editor')" id="tab-btn-editor" class="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs sm:text-sm font-semibold bg-ocean-600 text-white shadow-xs transition">
+                            <i data-lucide="file-text" class="w-4 h-4"></i>
+                            <span>Buat Invoice</span>
+                        </button>
+                        <button onclick="switchTab('rekap')" id="tab-btn-rekap" class="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium text-navy-200 hover:text-white transition">
+                            <i data-lucide="folder-kanban" class="w-4 h-4"></i>
+                            <span>Rekap Invoice</span>
+                            <span id="rekap-badge" class="ml-1 px-1.5 py-0.2 bg-navy-700 text-ocean-300 rounded-full text-[11px] font-bold">0</span>
+                        </button>
+                    </div>
+
+                    <!-- Quick Action Buttons (Visible on Editor Tab) -->
+                    <div id="editor-toolbar-actions" class="flex flex-wrap items-center gap-2">
+                        <button onclick="confirmNewInvoice()" class="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-navy-800 hover:bg-navy-700 text-navy-100 border border-navy-700 transition" title="Buat Invoice Baru & Naikkan Nomor Urut">
+                            <i data-lucide="file-plus-2" class="w-4 h-4 text-ocean-400"></i>
+                            <span>Invoice Baru</span>
+                        </button>
+                        <button onclick="saveInvoiceToRekap()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition">
+                            <i data-lucide="save" class="w-4 h-4"></i>
+                            <span>Simpan Rekap</span>
+                        </button>
+                        <button onclick="printInvoice()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-ocean-600 hover:bg-ocean-500 text-white shadow-sm transition">
+                            <i data-lucide="printer" class="w-4 h-4"></i>
+                            <span>Cetak / PDF</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 1: EDITOR & PREVIEW DOKUMEN INVOICE (A4 LAYOUT)                  -->
+    <!-- ===================================================================== -->
+    <main id="view-editor" class="py-6 px-3 sm:px-6 lg:px-8">
+        
+        <!-- Control Bar Tambahan di Atas Kertas (No Print) -->
+        <div class="no-print max-w-[210mm] mx-auto mb-4 bg-white rounded-xl p-3.5 shadow-xs border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-3 sm:gap-4 text-xs sm:text-sm">
+                <label class="inline-flex items-center gap-1.5 cursor-pointer select-none font-medium text-slate-700">
+                    <input type="checkbox" id="toggle-discount" onchange="recalculateAll()" class="w-4 h-4 rounded text-navy-800 focus:ring-navy-700 border-slate-300">
+                    <span>Diskon / Potongan</span>
+                </label>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer select-none font-medium text-slate-700">
+                    <input type="checkbox" id="toggle-freight" onchange="recalculateAll()" class="w-4 h-4 rounded text-navy-800 focus:ring-navy-700 border-slate-300">
+                    <span>Freight Cost</span>
+                </label>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer select-none font-medium text-slate-700">
+                    <input type="checkbox" id="toggle-ppn" onchange="recalculateAll()" class="w-4 h-4 rounded text-navy-800 focus:ring-navy-700 border-slate-300">
+                    <span>PPN (11%)</span>
+                </label>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer select-none font-medium text-slate-700">
+                    <input type="checkbox" id="toggle-dp" onchange="recalculateAll()" class="w-4 h-4 rounded text-navy-800 focus:ring-navy-700 border-slate-300">
+                    <span>Uang Muka / DP</span>
+                </label>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer select-none font-medium text-slate-700">
+                    <input type="checkbox" id="toggle-duedate" checked onchange="toggleDueDateRow()" class="w-4 h-4 rounded text-navy-800 focus:ring-navy-700 border-slate-300">
+                    <span>Jatuh Tempo</span>
+                </label>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer select-none font-medium text-slate-700">
+                    <input type="checkbox" id="toggle-mcnet" checked onchange="toggleMcNetColumns()" class="w-4 h-4 rounded text-navy-800 focus:ring-navy-700 border-slate-300">
+                    <span>Tampilkan Kolom Net</span>
+                </label>
+                <div class="h-4 w-px bg-slate-200 hidden sm:block"></div>
+                <div class="flex items-center gap-2">
+                    <span class="text-slate-500 font-medium">Status:</span>
+                    <select id="inv-status" class="bg-slate-50 border border-slate-300 text-slate-800 text-xs font-semibold rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-navy-700">
+                        <option value="Belum Lunas">Belum Lunas</option>
+                        <option value="DP / Sebagian">DP / Sebagian</option>
+                        <option value="Lunas">Lunas</option>
+                    </select>
+                </div>
+            </div>
+                    <div class="flex items-center gap-2 text-xs text-slate-500">
+                        <i data-lucide="info" class="w-4 h-4 text-ocean-600 shrink-0"></i>
+                        <span>Klik langsung pada teks/kolom di lembar invoice untuk mengedit.</span>
+                    </div>
+                </div>
+
+        <!-- LEMBAR DOKUMEN INVOICE (A4) -->
+        <div class="a4-paper rounded-none sm:rounded-xl p-4 sm:p-7 md:p-8 border border-slate-200/80 relative overflow-hidden">
+            
+            <!-- Aksen Garis Atas Maritim -->
+            <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-navy-950 via-navy-800 to-ocean-600"></div>
+
+            <!-- KONTEN UTAMA INVOICE (ATAS) -->
+            <div class="w-full">
+            <!-- 1. KOP SURAT / HEADER PERUSAHAAN -->
+            <div class="flex flex-col sm:flex-row justify-between items-start gap-4 pb-3.5 border-b-2 border-navy-900">
+                <!-- Identitas Perusahaan -->
+                <div class="flex items-start gap-3 w-full sm:w-3/5">
+                    <!-- Logo Perusahaan (Langsung Menggunakan LOGO MARINDO.png Asli sebagai Default) -->
+                    <div class="relative group shrink-0">
+                        <input type="file" id="logo-file-input" accept="image/*" onchange="handleLogoUpload(event)" class="hidden">
+                        <div onclick="document.getElementById('logo-file-input').click()" title="Klik untuk mengganti file LOGO MARINDO.png" class="bg-white text-navy-950 flex items-center justify-center cursor-pointer relative transition">
+                            <!-- Gambar Logo Asli LOGO MARINDO.png (Tampil Utuh Tanpa Dipotong/Diubah) -->
+                            <img id="company-logo-img" src="LOGO MARINDO.png" onerror="handleLogoMissing()" alt="Logo PT. Marindo Jaya Maros" class="max-h-14 max-w-[10.5rem] w-auto h-auto object-contain bg-white select-none">
+
+                            <!-- Fallback SVG Cadangan jika file LOGO MARINDO.png belum berada di satu folder -->
+                            <div id="fallback-logo-svg" class="hidden items-center justify-center w-24 h-14">
+                                <svg class="w-full h-full" viewBox="0 0 240 125" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <defs>
+                                        <linearGradient id="mjm-fish-grad" x1="20" y1="55" x2="180" y2="25" gradientUnits="userSpaceOnUse">
+                                            <stop offset="0%" stop-color="#0b6cb8"/>
+                                            <stop offset="55%" stop-color="#0e86c8"/>
+                                            <stop offset="100%" stop-color="#1ca3c4"/>
+                                        </linearGradient>
+                                        <linearGradient id="mjm-wave-grad" x1="65" y1="75" x2="215" y2="65" gradientUnits="userSpaceOnUse">
+                                            <stop offset="0%" stop-color="#0b6cb8"/>
+                                            <stop offset="60%" stop-color="#0e86c8"/>
+                                            <stop offset="100%" stop-color="#1ca3c4"/>
+                                        </linearGradient>
+                                    </defs>
+                                    <path d="M55 47C41 44 29 37 22 28C23 39 30 49 43 52C48 53 52 51 55 47Z" fill="url(#mjm-fish-grad)"/>
+                                    <path d="M38 22C34 29 36 39 45 45C42 36 42 29 38 22Z" fill="url(#mjm-fish-grad)"/>
+                                    <path d="M107 26C111 15 117 10 123 11C127 12 128 17 126 20C123 20 121 21 122 23C124 23 128 22 132 23C124 26 115 27 107 26Z" fill="url(#mjm-fish-grad)"/>
+                                    <path d="M49 53C68 48 86 32 108 26C131 20 156 24 176 39C165 49 149 52 130 50C112 48 92 52 72 56C63 57 55 56 49 53Z" fill="url(#mjm-fish-grad)"/>
+                                    <path d="M148 31C144 36 144 42 148 47" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+                                    <circle cx="157" cy="35" r="2.2" fill="#ffffff"/>
+                                    <path d="M68 63C85 75 108 77 132 72C155 67 183 68 214 89C196 65 170 55 142 57C126 58 112 58 104 59C101 60 101 64 106 65C116 67 129 66 141 66C125 69 104 69 86 64C78 62 72 60 68 63Z" fill="url(#mjm-wave-grad)"/>
+                                    <text x="120" y="114" text-anchor="middle" fill="#1e1b18" font-family="'Plus Jakarta Sans', 'Inter', Arial, sans-serif" font-weight="800" font-size="16.5" letter-spacing="0.4">PT. MARINDO JAYA MAROS</text>
+                                </svg>
+                            </div>
+
+                            <!-- Overlay Hover (No Print) -->
+                            <div class="no-print absolute inset-0 rounded-lg bg-navy-950/75 opacity-0 group-hover:opacity-100 transition flex flex-col items-center justify-center text-[9px] font-semibold text-white text-center p-1">
+                                <i data-lucide="upload" class="w-3.5 h-3.5 mb-0.5 text-ocean-300"></i>
+                                <span>Pilih LOGO MARINDO.png</span>
+                            </div>
+                        </div>
+                        <!-- Tombol Reset Logo ke File Default (Muncul jika memakai logo lain) -->
+                        <button type="button" id="btn-reset-logo" onclick="resetCompanyLogo()" title="Kembalikan ke LOGO MARINDO.png" class="no-print hidden -top-1.5 -right-1.5 absolute w-5 h-5 rounded-full bg-rose-600 hover:bg-rose-700 text-white items-center justify-center shadow-sm transition">
+                            <i data-lucide="x" class="w-3 h-3"></i>
+                        </button>
+                    </div>
+
+                    <div class="w-full pt-0.5">
+                        <h2 class="font-display font-extrabold text-[25px] text-navy-950 tracking-tight leading-tight">
+                            PT. MARINDO JAYA MAROS
+                        </h2>
+                        <p class="text-[11px] font-semibold text-ocean-600 uppercase tracking-wider leading-tight mt-0.5">
+                            Seafood Processing, Cold Storage & Fishery Export-Domestic
+                        </p>
+                        <div class="mt-1.5 space-y-0.5 text-[11px] text-slate-600">
+                            <textarea id="comp-address" rows="2" oninput="autoResizeTextarea(this)" class="doc-input w-full text-slate-600 font-normal leading-tight overflow-hidden" placeholder="Alamat Perusahaan...">JL.Dr. Ratulangi (Poros Makassar – Pangkep), Desa/kelurahan Allepolea, Kec.Lau, Kab.Maros, Provinsi Sulawesi Selatan. Kode Pos: 90514</textarea>
+                            <div class="flex flex-wrap gap-x-3 gap-y-0">
+                                <div class="flex items-center gap-1">
+                                    <span class="font-semibold text-slate-700">Telp/WA:</span>
+                                    <input type="text" id="comp-phone" value="0821-8705-1818" class="doc-input w-32 text-slate-600 py-0">
+                                </div>
+                                <div class="flex items-center gap-1">
+                                    <span class="font-semibold text-slate-700">Email:</span>
+                                    <input type="text" id="comp-email" value="Marindojayamrs@gmail.com" class="doc-input w-44 text-slate-600 py-0">
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1">
+                                <span class="font-semibold text-slate-700">NPWP:</span>
+                                <input type="text" id="comp-npwp" value="60.834.923.9-809.000" class="doc-input w-44 text-slate-600 font-mono text-[10.5px] py-0">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Judul Dokumen & Nomor Invoice -->
+                <div class="w-full sm:w-2/5 sm:text-right flex flex-col sm:items-end">
+                    <div class="inline-block bg-navy-900 text-white px-3.5 py-1 rounded-md font-display font-bold text-base sm:text-lg tracking-widest uppercase mb-2">
+                        INVOICE
+                    </div>
+                    <table class="text-[11px] w-full sm:w-auto">
+                        <tr>
+                            <td class="text-slate-500 font-medium py-0.5 pr-2.5 sm:text-right">No. Invoice</td>
+                            <td class="font-bold text-navy-950 py-0.5">
+                                <input type="text" id="inv-number" class="doc-input-box px-2 py-0.5 font-mono font-bold text-navy-900 text-[11px] sm:text-right w-40" value="INV.001-091226">
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="text-slate-500 font-medium py-0.5 pr-2.5 sm:text-right">Tanggal Invoice</td>
+                            <td class="py-0.5">
+                                <input type="date" id="inv-date" onchange="handleDateChange()" class="doc-input-box px-2 py-0.5 text-slate-800 font-medium text-[11px] sm:text-right w-40">
+                            </td>
+                        </tr>
+                        <tr id="row-due-date">
+                            <td class="text-slate-500 font-medium py-0.5 pr-2.5 sm:text-right">Jatuh Tempo</td>
+                            <td class="py-0.5">
+                                <input type="date" id="inv-due-date" class="doc-input-box px-2 py-0.5 text-slate-800 font-medium text-[11px] sm:text-right w-40">
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="text-slate-500 font-medium py-0.5 pr-2.5 sm:text-right">No. PO / Ref</td>
+                            <td class="py-0.5">
+                                <input type="text" id="inv-po" placeholder="Opsional (Mis: PO-089)" class="doc-input-box px-2 py-0.5 text-slate-800 text-[11px] sm:text-right w-40">
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 2. INFORMASI PELANGGAN (BILL TO & SHIP TO) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 my-3.5">
+                <!-- Ditagihkan Kepada -->
+                <div class="bg-slate-50/90 border border-slate-200 rounded-lg p-2.5">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-[10.5px] font-bold uppercase tracking-wider text-navy-800 flex items-center gap-1.5">
+                            <i data-lucide="building-2" class="w-3.5 h-3.5 text-ocean-600"></i>
+                            Ditagihkan Kepada (Buyer / Customer):
+                        </span>
+                    </div>
+                    <div class="space-y-1 text-[11px]">
+                        <input type="text" id="cust-name" placeholder="Nama Perusahaan / Buyer (Mis: CV. Bahari Nusantara)" class="doc-input-box w-full px-2 py-1 font-bold text-slate-900 placeholder:font-normal">
+                        <textarea id="cust-address" rows="1" oninput="autoResizeTextarea(this)" placeholder="Alamat lengkap perusahaan / penerima..." class="doc-input-box w-full px-2 py-1 text-slate-700 leading-snug overflow-hidden"></textarea>
+                        <input type="text" id="cust-contact" placeholder="No. HP / Telp / Email PIC..." class="doc-input-box w-full px-2 py-1 text-slate-700">
+                    </div>
+                </div>
+
+                <!-- Informasi Pengiriman / Logistik Cold Chain -->
+                <div class="bg-slate-50/90 border border-slate-200 rounded-lg p-2.5">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-[10.5px] font-bold uppercase tracking-wider text-navy-800 flex items-center gap-1.5">
+                            <i data-lucide="truck" class="w-3.5 h-3.5 text-ocean-600"></i>
+                            Detail Pengiriman & Cold Chain:
+                        </span>
+                    </div>
+                    <div class="space-y-1 text-[11px]">
+                        <input type="text" id="ship-destination" placeholder="Tujuan Pengiriman (Mis: Pelabuhan Soekarno-Hatta / Bandara SHIAM)" class="doc-input-box w-full px-2 py-1 font-medium text-slate-800">
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <input type="text" id="ship-method" placeholder="Armada (Thermo King / Cargo)" class="doc-input-box w-full px-2 py-1 text-slate-700">
+                            <input type="text" id="ship-terms" placeholder="Terms (FOB / CIF / Franco)" class="doc-input-box w-full px-2 py-1 text-slate-700">
+                        </div>
+                        <input type="text" id="ship-notes" placeholder="Catatan Suhu / No. Segel Kontainer (Opsional)" class="doc-input-box w-full px-2 py-1 text-slate-700">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. TABEL ITEM BARANG / PRODUK PERIKANAN -->
+            <div class="mb-3.5">
+                <div class="overflow-x-auto border border-slate-300 rounded-lg">
+                    <table id="invoice-items-table" class="w-auto min-w-full table-auto text-center border-collapse text-[11px]">
+                        <thead>
+                            <tr class="bg-navy-900 text-white uppercase tracking-wider text-[10px]">
+                                <th class="py-1.5 px-1.5 text-center font-semibold whitespace-nowrap">No</th>
+                                <th class="py-1.5 px-2.5 text-center font-semibold">Nama Produk / Jenis Ikan</th>
+                                <th class="py-1.5 px-2.5 text-center font-semibold">Spesifikasi / Size</th>
+                                <th class="py-1.5 px-1.5 text-center font-semibold whitespace-nowrap">Qty</th>
+                                <th class="py-1.5 px-1.5 text-center font-semibold whitespace-nowrap">Satuan</th>
+                                <th class="col-net py-1.5 px-1.5 text-center font-semibold whitespace-nowrap">Net</th>
+                                <th class="py-1.5 px-2 text-center font-semibold whitespace-nowrap">Net Weight</th>
+                                <th class="py-1.5 px-2 text-center font-semibold whitespace-nowrap">Harga Satuan (Rp)</th>
+                                <th class="py-1.5 px-2.5 text-center font-semibold whitespace-nowrap">Total Harga (Rp)</th>
+                                <th class="no-print py-1.5 px-1 text-center whitespace-nowrap"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="invoice-items-body" class="divide-y divide-slate-200 bg-white">
+                            <!-- Baris item di-render secara dinamis oleh JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Tombol Tambah Baris & Preset Produk Cepat (No Print) -->
+                <div class="no-print mt-2 flex flex-wrap items-center justify-between gap-2">
+                    <button type="button" onclick="addItemRow()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-navy-50 text-navy-800 hover:bg-navy-100 border border-navy-200 transition">
+                        <i data-lucide="plus-circle" class="w-4 h-4 text-ocean-600"></i>
+                        <span>Tambah Produk Baru</span>
+                    </button>
+
+                    <!-- Quick Add Produk Perikanan Maros -->
+                    <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                        <span class="text-slate-400 font-medium">Tambah Cepat:</span>
+                        <button type="button" onclick="quickAddProduct('Yellowfin Tuna Loin (Frozen)', 'Grade A, Skinless, Vacuum Pack', 'Kg', 85000)" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition">+ Tuna Loin</button>
+                        <button type="button" onclick="quickAddProduct('Ikan Cakalang (Skipjack Whole Round)', 'Size 1.5 - 2.5 Kg UP, IQF', 'Kg', 26000)" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition">+ Cakalang</button>
+                        <button type="button" onclick="quickAddProduct('Udang Windu (Black Tiger HLSO)', 'Size 21/25, Block Frozen 1.8Kg', 'Box', 245000)" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition">+ Udang Windu</button>
+                        <button type="button" onclick="quickAddProduct('Ikan Kakap Merah (Red Snapper)', 'Whole Gilled & Gutted, 1-2 Kg', 'Kg', 68000)" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition">+ Kakap Merah</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. RINGKASAN TOTAL, TERBILANG & REKENING PEMBAYARAN -->
+            <div class="print-avoid-break flex flex-col md:flex-row gap-3.5 items-start justify-between">
+                
+                <!-- Kolom Kiri (Dinamis Menyesuaikan Ruang & Teks Rekening): Terbilang & Informasi Rekening Resmi -->
+                <div class="w-full md:w-auto md:flex-1 space-y-2.5">
+                    <!-- Kotak Terbilang -->
+                    <div class="bg-navy-50/70 border border-navy-100 rounded-lg p-2">
+                        <span class="text-[9.5px] font-bold uppercase tracking-wider text-navy-700 block mb-0.5">Terbilang:</span>
+                        <p id="terbilang-text" class="text-[11px] font-semibold italic text-navy-950 capitalize leading-tight">
+                            Nol Rupiah
+                        </p>
+                    </div>
+
+                    <!-- Informasi Rekening Pembayaran PT. Marindo Jaya Maros -->
+                    <div class="border border-navy-800/25 rounded-xl p-2.5 bg-white relative w-full">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <span class="text-[10.5px] font-bold uppercase tracking-wider text-navy-900 flex items-center gap-1.5">
+                                <i data-lucide="landmark" class="w-3.5 h-3.5 text-ocean-600 shrink-0"></i>
+                                INFORMASI REKENING PEMBAYARAN
+                            </span>
+                            <button type="button" onclick="saveBankSettings()" class="no-print text-[10px] font-semibold text-ocean-600 hover:text-navy-900 flex items-center gap-1 bg-ocean-50 px-2 py-0.5 rounded border border-ocean-200 transition shrink-0" title="Simpan pengaturan rekening sebagai default">
+                                <i data-lucide="check-circle-2" class="w-3 h-3"></i>
+                                <span>Simpan Default</span>
+                            </button>
+                        </div>
+                        <p class="text-[9.5px] text-slate-500 mb-1.5 leading-tight">Mohon lakukan pembayaran penuh (Full Amount) melalui transfer bank ke rekening resmi berikut:</p>
+                        
+                        <div class="bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200 space-y-1 text-[10.5px] leading-tight">
+                            <!-- Baris 1: Nama Bank & SWIFT Code -->
+                            <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-200/80 pb-1">
+                                <div class="flex-1 min-w-[130px]">
+                                    <span class="text-[9px] text-slate-500 uppercase font-semibold block">Nama Bank</span>
+                                    <input type="text" id="bank-name" value="PT. Bank Central Asia Tbk" class="doc-input w-full font-bold text-navy-950 text-[10.5px] py-0">
+                                </div>
+                                <div class="text-right shrink-0">
+                                    <span class="text-[9px] text-slate-500 uppercase font-semibold block">SWIFT Code</span>
+                                    <input type="text" id="bank-swift" value="CENAIDJA" class="doc-input w-20 font-mono font-bold text-navy-900 text-[10.5px] text-right py-0">
+                                </div>
+                            </div>
+
+                            <!-- Baris 2: Atas Nama -->
+                            <div class="border-b border-slate-200/80 pb-1">
+                                <span class="text-[9px] text-slate-500 uppercase font-semibold block">Atas Nama (Account Name)</span>
+                                <input type="text" id="bank-holder" value="MARINDO JAYA MAROS PT" class="doc-input w-full font-bold text-navy-950 text-[10.5px] py-0">
+                            </div>
+
+                            <!-- Baris 3: Nomor Rekening Multi-Mata Uang (IDR / USD / CNY) -->
+                            <div>
+                                <span class="text-[9px] text-slate-500 uppercase font-semibold block mb-0.5">Nomor Rekening (IDR / USD / CNY)</span>
+                                <textarea id="bank-account" rows="1" oninput="autoResizeTextarea(this)" class="doc-input w-full font-mono font-bold text-ocean-700 text-[10px] tracking-tight py-0 leading-snug overflow-hidden">756 507 9999 (IDR)  /  756 527 2888 (USD)  /  756 523 7888 (CNY)</textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Syarat & Ketentuan Singkat -->
+                    <div id="section-footer-notes" class="text-[10px] text-slate-500 space-y-0.5">
+                        <p class="font-semibold text-slate-700">Catatan & Syarat Pembayaran:</p>
+                        <textarea id="inv-footer-notes" rows="2" oninput="autoResizeTextarea(this)" class="doc-input w-full text-slate-500 leading-snug overflow-hidden">1. Harap cantumkan Nomor Invoice pada berita acara transfer.
+2. Komplain kualitas/timbangan maksimal 1x24 jam setelah barang diterima dengan bukti video unboxing/suhu.</textarea>
+                    </div>
+                </div>
+
+                <!-- Kolom Kanan (Dinamis Mengikuti Ukuran Besaran Tagihan): Kalkulasi Nominal & Tanda Tangan -->
+                <div class="w-full md:w-auto md:min-w-[245px] shrink-0 flex flex-col justify-between space-y-3">
+                    <!-- Box Perhitungan Total -->
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1.5 text-[11px] w-full">
+                        <div class="flex justify-between items-center gap-4 text-slate-600">
+                            <span class="font-medium whitespace-nowrap">Subtotal</span>
+                            <span id="summary-subtotal" class="font-bold text-slate-900 font-mono text-right whitespace-nowrap">Rp 0</span>
+                        </div>
+
+                        <!-- Diskon / Potongan (Muncul jika toggle aktif) -->
+                        <div id="row-discount" class="hidden justify-between items-center text-slate-600 gap-4">
+                            <span class="font-medium whitespace-nowrap">Diskon / Potongan</span>
+                            <div class="inline-flex items-center justify-end gap-1 border-b border-dashed border-slate-300 shrink-0">
+                                <span class="font-mono font-semibold text-slate-800">Rp</span>
+                                <input type="text" id="input-discount" value="0" inputmode="numeric" oninput="handleNumberInput(this)" onblur="formatNumberBlur(this)" style="width: 6ch;" class="doc-input min-w-[4ch] max-w-[18ch] p-0 text-right font-mono font-semibold text-slate-800 rounded-none focus:bg-white">
+                            </div>
+                        </div>
+
+                        <!-- Freight Cost (Muncul jika toggle aktif) -->
+                        <div id="row-freight" class="hidden justify-between items-center text-slate-600 gap-4">
+                            <span class="font-medium whitespace-nowrap">Freight Cost</span>
+                            <div class="inline-flex items-center justify-end gap-1 border-b border-dashed border-slate-300 shrink-0">
+                                <span class="font-mono font-semibold text-slate-800">Rp</span>
+                                <input type="text" id="input-freight" value="0" inputmode="numeric" oninput="handleNumberInput(this)" onblur="formatNumberBlur(this)" style="width: 6ch;" class="doc-input min-w-[4ch] max-w-[18ch] p-0 text-right font-mono font-semibold text-slate-800 rounded-none focus:bg-white">
+                            </div>
+                        </div>
+
+                        <!-- PPN 11% (Muncul jika toggle aktif) -->
+                        <div id="row-ppn" class="hidden justify-between items-center gap-4 text-slate-600">
+                            <span class="font-medium whitespace-nowrap">PPN (11%)</span>
+                            <span id="summary-ppn" class="font-semibold text-slate-800 font-mono text-right whitespace-nowrap">Rp 0</span>
+                        </div>
+
+                        <!-- Uang Muka / DP (Muncul jika toggle aktif) -->
+                        <div id="row-dp" class="hidden justify-between items-center text-slate-600 gap-4">
+                            <span class="font-medium whitespace-nowrap">Uang Muka / DP</span>
+                            <div class="inline-flex items-center justify-end gap-1 border-b border-dashed border-slate-300 shrink-0">
+                                <span class="font-mono font-semibold text-slate-800">Rp</span>
+                                <input type="text" id="input-dp" value="0" inputmode="numeric" oninput="handleNumberInput(this)" onblur="formatNumberBlur(this)" style="width: 6ch;" class="doc-input min-w-[4ch] max-w-[18ch] p-0 text-right font-mono font-semibold text-slate-800 rounded-none focus:bg-white">
+                            </div>
+                        </div>
+
+                        <div class="border-t border-slate-300 pt-2 flex justify-between items-center gap-4">
+                            <span class="font-display font-bold text-xs text-navy-950 uppercase whitespace-nowrap">Total Tagihan</span>
+                            <span id="summary-grandtotal" class="font-display font-extrabold text-sm sm:text-base text-navy-900 font-mono text-right whitespace-nowrap">Rp 0</span>
+                        </div>
+
+                        <div id="row-balance-due" class="hidden justify-between items-center gap-4 pt-0.5 text-ocean-700 font-bold">
+                            <span id="label-balance-due" class="whitespace-nowrap">Sisa Tagihan (Balance Due)</span>
+                            <span id="summary-balance" class="font-mono text-xs text-right whitespace-nowrap">Rp 0</span>
+                        </div>
+                    </div>
+
+                    <!-- Area Tanda Tangan & Stempel Perusahaan -->
+                    <div id="section-signature-area" class="text-center pt-0.5">
+                        <p class="text-[11px] text-slate-600">
+                            Maros, <span id="sign-date-text">09 Desember 2026</span>
+                        </p>
+                        <p class="text-[11px] font-bold text-navy-950 mt-0.5">PT. MARINDO JAYA MAROS</p>
+                        
+                        <!-- Ruang Tanda Tangan & Stempel Perusahaan -->
+                        <div class="h-20 flex items-center justify-center my-1 relative group">
+                            <input type="file" id="ttd-asli-input" accept="image/*" onchange="handleTtdAsliUpload(event)" class="hidden">
+                            
+                            <!-- Gambar Asli TTD_4.jpg Langsung Ditempel Tanpa Perubahan -->
+                            <img id="ttd-asli-img" src="TTD_4.jpg" onerror="handleTtdMissing()" alt="Tanda Tangan & Stempel PT. Marindo Jaya Maros" class="h-24 w-auto max-w-[250px] object-contain pointer-events-none select-none">
+
+                            <!-- Pesan Bantuan Kecil di Layar (Tidak Tercetak) Jika File TTD_4.jpg Belum Berada di Satu Folder -->
+                            <button type="button" id="ttd-fallback-btn" onclick="document.getElementById('ttd-asli-input').click()" class="no-print hidden bg-navy-50 hover:bg-navy-100 text-navy-900 border border-dashed border-navy-300 text-[11px] font-medium px-3 py-2 rounded-lg items-center gap-1.5 cursor-pointer transition">
+                                <i data-lucide="image-plus" class="w-4 h-4 text-ocean-600"></i>
+                                <span>Pilih File TTD_4.jpg</span>
+                            </button>
+
+                            <!-- Tombol Ganti File (Hanya Muncul Saat Hover, Tidak Tercetak) -->
+                            <button type="button" id="ttd-hover-btn" onclick="document.getElementById('ttd-asli-input').click()" class="no-print opacity-0 group-hover:opacity-100 transition-opacity absolute -top-2 right-2 bg-navy-900/90 hover:bg-navy-950 text-white text-[10px] font-medium px-2.5 py-1 rounded-md shadow-sm flex items-center gap-1 cursor-pointer">
+                                <i data-lucide="image" class="w-3 h-3 text-ocean-300"></i>
+                                <span>Ganti File TTD_4.jpg</span>
+                            </button>
+                        </div>
+
+                        <div class="inline-block border-b border-slate-800 pb-0.5 px-4">
+                            <input type="text" id="sign-name" value="H. HERMAN R" class="doc-input text-center font-bold text-[11px] text-navy-950 uppercase w-44 py-0">
+                        </div>
+                        <input type="text" id="sign-title" value="Direktur" class="doc-input text-center text-[10.5px] text-slate-500 w-48 block mx-auto mt-0.5 py-0">
+                    </div>
+                </div>
+            </div>
+            </div>
+
+            <!-- 5. FOOTER TIMESTAMP CETAK DOKUMEN (MENTOK DI BORDER BAWAH) -->
+            <div class="mt-auto pt-2 border-t border-slate-300 flex flex-col sm:flex-row items-center justify-between gap-1 text-[9.5px] text-slate-500 w-full">
+                <span>Dokumen ini diterbitkan secara elektronik oleh PT. Marindo Jaya Maros.</span>
+                <span id="print-timestamp-text" class="font-medium text-slate-600 italic">Dicetak pada: -</span>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 2: REKAPITULASI INVOICE (DASHBOARD & TABEL RIWAYAT)              -->
+    <!-- ===================================================================== -->
+    <section id="view-rekap" class="no-print hidden py-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+        
+        <!-- Header Rekap & Tombol Export -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+            <div>
+                <h2 class="font-display font-bold text-2xl text-navy-950">Rekapitulasi Invoice</h2>
+                <p class="text-sm text-slate-500">Daftar seluruh invoice PT. Marindo Jaya Maros yang tersimpan di perangkat ini.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+                <button onclick="exportRekapToCSV()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition">
+                    <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                    <span>Export Excel (CSV)</span>
+                </button>
+                <button onclick="switchTab('editor')" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-navy-900 hover:bg-navy-800 text-white shadow-sm transition">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>Buat Invoice Baru</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Kartu Ringkasan Omzet -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-xs">
+                <div class="flex items-center justify-between text-slate-500 mb-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider">Total Invoice</span>
+                    <div class="w-8 h-8 rounded-lg bg-navy-50 text-navy-700 flex items-center justify-center">
+                        <i data-lucide="files" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <p id="stat-total-count" class="font-display font-extrabold text-2xl text-navy-950">0</p>
+                <p class="text-xs text-slate-400 mt-1">Dokumen tersimpan</p>
+            </div>
+
+            <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-xs">
+                <div class="flex items-center justify-between text-slate-500 mb-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider">Total Nilai Omzet</span>
+                    <div class="w-8 h-8 rounded-lg bg-ocean-50 text-ocean-600 flex items-center justify-center">
+                        <i data-lucide="trending-up" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <p id="stat-total-amount" class="font-display font-extrabold text-xl sm:text-2xl text-navy-950 font-mono">Rp 0</p>
+                <p class="text-xs text-slate-400 mt-1">Akumulasi seluruh tagihan</p>
+            </div>
+
+            <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-xs">
+                <div class="flex items-center justify-between text-slate-500 mb-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider">Sudah Lunas</span>
+                    <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                        <i data-lucide="check-circle" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <p id="stat-paid-amount" class="font-display font-extrabold text-xl sm:text-2xl text-emerald-600 font-mono">Rp 0</p>
+                <p id="stat-paid-count" class="text-xs text-slate-400 mt-1">0 invoice lunas</p>
+            </div>
+
+            <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-xs">
+                <div class="flex items-center justify-between text-slate-500 mb-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider">Piutang / Belum Lunas</span>
+                    <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+                        <i data-lucide="clock" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <p id="stat-unpaid-amount" class="font-display font-extrabold text-xl sm:text-2xl text-amber-600 font-mono">Rp 0</p>
+                <p id="stat-unpaid-count" class="text-xs text-slate-400 mt-1">0 invoice tertunda</p>
+            </div>
+        </div>
+
+        <!-- Filter & Pencarian -->
+        <div class="bg-white rounded-t-xl p-4 border border-b-0 border-slate-200 flex flex-col sm:flex-row gap-3 justify-between">
+            <div class="relative flex-1 max-w-md">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input type="text" id="rekap-search" oninput="renderRekapTable()" placeholder="Cari No. Invoice atau Nama Customer..." class="w-full pl-10 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-navy-700 focus:bg-white transition">
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold text-slate-500">Filter Status:</span>
+                <select id="rekap-filter-status" onchange="renderRekapTable()" class="bg-slate-50 border border-slate-200 text-slate-700 text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-navy-700">
+                    <option value="ALL">Semua Status</option>
+                    <option value="Lunas">Lunas</option>
+                    <option value="DP / Sebagian">DP / Sebagian</option>
+                    <option value="Belum Lunas">Belum Lunas</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Tabel Rekapitulasi -->
+        <div class="bg-white border border-slate-200 rounded-b-xl overflow-hidden shadow-xs">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="bg-slate-100 text-slate-600 uppercase text-xs font-bold tracking-wider border-b border-slate-200">
+                            <th class="py-3.5 px-4">No. Invoice</th>
+                            <th class="py-3.5 px-4">Tanggal</th>
+                            <th class="py-3.5 px-4">Customer / Buyer</th>
+                            <th class="py-3.5 px-4">Item Utama</th>
+                            <th class="py-3.5 px-4 text-right">Total Tagihan</th>
+                            <th class="py-3.5 px-4 text-center">Status</th>
+                            <th class="py-3.5 px-4 text-center">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rekap-table-body" class="divide-y divide-slate-200">
+                        <!-- Data dirender via JS -->
+                    </tbody>
+                </table>
+            </div>
+            <!-- Empty State -->
+            <div id="rekap-empty-state" class="hidden py-12 px-4 text-center">
+                <div class="w-14 h-14 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                    <i data-lucide="inbox" class="w-7 h-7"></i>
+                </div>
+                <h3 class="font-display font-bold text-slate-800 text-base">Belum Ada Data Rekap Invoice</h3>
+                <p class="text-sm text-slate-500 max-w-md mx-auto mt-1">Klik tombol "Simpan Rekap" pada halaman pembuatan invoice untuk menyimpan riwayat transaksi ke dalam rekapitulasi.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- JAVASCRIPT LOGIC                                                      -->
+    <!-- ===================================================================== -->
+    <script>
+        // Kunci Penyimpanan LocalStorage
+        const STORAGE_KEYS = {
+            REKAP: 'mjm_invoice_rekap_v1',
+            COUNTER: 'mjm_invoice_counter_v1',
+            BANK: 'mjm_bank_settings_v1',
+            LOGO: 'mjm_company_logo_v1',
+            TTD_ASLI: 'mjm_ttd_asli_v1'
+        };
+
+        // Inisialisasi Saat Halaman Dimuat
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            loadCompanyLogo();
+            loadTtdAsli();
+            loadBankSettings();
+            initDates();
+            generateAutoInvoiceNumber();
+            renderItemsTable();
+            recalculateAll();
+            updateRekapBadge();
+            initAutoResizeTextareas();
+            updatePrintTimestamp();
+            setInterval(updatePrintTimestamp, 30000);
+        });
+
+        // Perbarui timestamp sebelum dialog cetak browser terbuka (termasuk Ctrl+P)
+        window.addEventListener('beforeprint', updatePrintTimestamp);
+
+        function updatePrintTimestamp() {
+            const el = document.getElementById('print-timestamp-text');
+            if (!el) return;
+
+            const now = new Date();
+            const hariIndo = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+            const bulanIndo = [
+                'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+                'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+            ];
+
+            const namaHari = hariIndo[now.getDay()];
+            const tanggal = String(now.getDate()).padStart(2, '0');
+            const namaBulan = bulanIndo[now.getMonth()];
+            const tahun = now.getFullYear();
+            const jam = String(now.getHours()).padStart(2, '0');
+            const menit = String(now.getMinutes()).padStart(2, '0');
+
+            el.textContent = `Dicetak pada: ${namaHari}, ${tanggal} ${namaBulan} ${tahun} Pukul ${jam}:${menit} WITA`;
+        }
+
+        // =====================================================================
+        // PASANG GAMBAR TTD & STEMPEL ASLI (100% TANPA UBAH GAMBAR)
+        // =====================================================================
+        function handleTtdAsliUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const rawDataUrl = e.target.result;
+                applyTtdAsli(rawDataUrl);
+                try {
+                    localStorage.setItem(STORAGE_KEYS.TTD_ASLI, rawDataUrl);
+                    showToast('Gambar TTD & Stempel asli berhasil dipasang tanpa perubahan!', 'success');
+                } catch (err) {
+                    showToast('Gambar TTD asli terpasang untuk sesi ini.', 'info');
+                }
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
+        }
+
+        function applyTtdAsli(dataUrl) {
+            const img = document.getElementById('ttd-asli-img');
+            const fallbackBtn = document.getElementById('ttd-fallback-btn');
+            if (dataUrl && img) {
+                img.src = dataUrl;
+                img.classList.remove('hidden');
+                if (fallbackBtn) {
+                    fallbackBtn.classList.add('hidden');
+                    fallbackBtn.classList.remove('flex');
+                }
+            }
+        }
+
+        function handleTtdMissing() {
+            const savedTtd = localStorage.getItem(STORAGE_KEYS.TTD_ASLI);
+            if (savedTtd) {
+                applyTtdAsli(savedTtd);
+                return;
+            }
+            const img = document.getElementById('ttd-asli-img');
+            const fallbackBtn = document.getElementById('ttd-fallback-btn');
+            if (img) img.classList.add('hidden');
+            if (fallbackBtn) {
+                fallbackBtn.classList.remove('hidden');
+                fallbackBtn.classList.add('flex');
+            }
+        }
+
+        function loadTtdAsli() {
+            const savedTtd = localStorage.getItem(STORAGE_KEYS.TTD_ASLI);
+            if (savedTtd) {
+                applyTtdAsli(savedTtd);
+            }
+        }
+
+        function handleLogoUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const logoDataUrl = e.target.result;
+                applyCompanyLogo(logoDataUrl, true);
+                try {
+                    localStorage.setItem(STORAGE_KEYS.LOGO, logoDataUrl);
+                    showToast('LOGO MARINDO.png asli berhasil dipasang tanpa terpotong!', 'success');
+                } catch (err) {
+                    showToast('Logo berhasil dipasang untuk sesi ini.', 'info');
+                }
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
+        }
+
+        function applyCompanyLogo(dataUrl, isCustom = false) {
+            const fallbackSvg = document.getElementById('fallback-logo-svg');
+            const logoImg = document.getElementById('company-logo-img');
+            const resetBtn = document.getElementById('btn-reset-logo');
+
+            if (dataUrl && logoImg && fallbackSvg) {
+                logoImg.src = dataUrl;
+                logoImg.classList.remove('hidden');
+                fallbackSvg.classList.add('hidden');
+                fallbackSvg.classList.remove('flex');
+                if (resetBtn) {
+                    if (isCustom) {
+                        resetBtn.classList.remove('hidden');
+                        resetBtn.classList.add('flex');
+                    } else {
+                        resetBtn.classList.add('hidden');
+                        resetBtn.classList.remove('flex');
+                    }
+                }
+            }
+        }
+
+        function handleLogoMissing() {
+            const savedLogo = localStorage.getItem(STORAGE_KEYS.LOGO);
+            if (savedLogo) {
+                applyCompanyLogo(savedLogo, true);
+                return;
+            }
+            const fallbackSvg = document.getElementById('fallback-logo-svg');
+            const logoImg = document.getElementById('company-logo-img');
+            if (logoImg) logoImg.classList.add('hidden');
+            if (fallbackSvg) {
+                fallbackSvg.classList.remove('hidden');
+                fallbackSvg.classList.add('flex');
+            }
+        }
+
+        function resetCompanyLogo() {
+            localStorage.removeItem(STORAGE_KEYS.LOGO);
+            const fallbackSvg = document.getElementById('fallback-logo-svg');
+            const logoImg = document.getElementById('company-logo-img');
+            const resetBtn = document.getElementById('btn-reset-logo');
+
+            if (logoImg) {
+                logoImg.src = 'LOGO MARINDO.png';
+                logoImg.classList.remove('hidden');
+            }
+            if (fallbackSvg) {
+                fallbackSvg.classList.add('hidden');
+                fallbackSvg.classList.remove('flex');
+            }
+            if (resetBtn) {
+                resetBtn.classList.add('hidden');
+                resetBtn.classList.remove('flex');
+            }
+            showToast('Logo dikembalikan ke default LOGO MARINDO.png', 'info');
+        }
+
+        function loadCompanyLogo() {
+            const savedLogo = localStorage.getItem(STORAGE_KEYS.LOGO);
+            if (savedLogo) {
+                applyCompanyLogo(savedLogo, true);
+            }
+        }
+
+        function initAutoResizeTextareas() {
+            document.querySelectorAll('textarea').forEach(ta => autoResizeTextarea(ta));
+        }
+
+        // State Aplikasi (1 Nama Produk dapat memiliki beberapa varian Spesifikasi / Size)
+        let invoiceItems = [
+            {
+                id: 1,
+                name: 'Yellowfin Tuna Loin (Frozen)',
+                variants: [
+                    { id: 101, spec: 'Grade A, Size 3-5 Kg UP, Vacuum Pack', qty: 30, unit: 'Box', mcNet: 10, price: 88000 },
+                    { id: 102, spec: 'Grade A, Size 1-3 Kg, Vacuum Pack', qty: 20, unit: 'Box', mcNet: 10, price: 82000 }
+                ]
+            },
+            {
+                id: 2,
+                name: 'Ikan Cakalang (Skipjack Whole Round)',
+                variants: [
+                    { id: 201, spec: 'Size 2.0 Kg UP, IQF', qty: 50, unit: 'Box', mcNet: 20, price: 26000 }
+                ]
+            }
+        ];
+
+        // Normalisasi format lama (flat) ke format baru (produk + variants) jika memuat data lama
+        function normalizeInvoiceItems(items) {
+            if (!Array.isArray(items) || items.length === 0) {
+                return [{
+                    id: Date.now(),
+                    name: '',
+                    variants: [{ id: Date.now() + 1, spec: '', qty: 1, unit: 'Box', mcNet: 1, price: 0 }]
+                }];
+            }
+            return items.map((item, idx) => {
+                if (Array.isArray(item.variants) && item.variants.length > 0) {
+                    return {
+                        id: item.id || (Date.now() + idx),
+                        name: item.name || '',
+                        variants: item.variants.map((v, vIdx) => ({
+                            id: v.id || (Date.now() + idx * 100 + vIdx),
+                            spec: v.spec || '',
+                            qty: Number(v.qty) || 0,
+                            unit: v.unit || 'Box',
+                            mcNet: v.mcNet !== undefined ? (Number(v.mcNet) || 0) : 1,
+                            price: Number(v.price) || 0
+                        }))
+                    };
+                }
+                return {
+                    id: item.id || (Date.now() + idx),
+                    name: item.name || '',
+                    variants: [{
+                        id: Date.now() + idx * 100 + 1,
+                        spec: item.spec || '',
+                        qty: Number(item.qty) || 0,
+                        unit: item.unit || 'Box',
+                        mcNet: item.mcNet !== undefined ? (Number(item.mcNet) || 0) : 1,
+                        price: Number(item.price) || 0
+                    }]
+                };
+            });
+        }
+
+        function autoResizeTextarea(el) {
+            if (!el) return;
+            el.style.height = 'auto';
+            el.style.height = el.scrollHeight + 'px';
+        }
+
+        function initDates() {
+            const today = new Date();
+            const yyyy = today.getFullYear();
+            const mm = String(today.getMonth() + 1).padStart(2, '0');
+            const dd = String(today.getDate()).padStart(2, '0');
+            const todayStr = `${yyyy}-${mm}-${dd}`;
+
+            const invDateEl = document.getElementById('inv-date');
+            if (invDateEl) invDateEl.value = todayStr;
+
+            // Default jatuh tempo +14 hari
+            const due = new Date(today);
+            due.setDate(today.getDate() + 14);
+            const dYyyy = due.getFullYear();
+            const dMm = String(due.getMonth() + 1).padStart(2, '0');
+            const dDd = String(due.getDate()).padStart(2, '0');
+            const dueEl = document.getElementById('inv-due-date');
+            if (dueEl) dueEl.value = `${dYyyy}-${dMm}-${dDd}`;
+
+            toggleDueDateRow();
+            updateSignatureDateText();
+        }
+
+        function toggleDueDateRow() {
+            const showDue = document.getElementById('toggle-duedate').checked;
+            const rowDue = document.getElementById('row-due-date');
+            if (rowDue) {
+                rowDue.style.display = showDue ? '' : 'none';
+            }
+        }
+
+        function toggleMcNetColumns() {
+            const showNet = document.getElementById('toggle-mcnet').checked;
+            document.querySelectorAll('.col-net').forEach(el => {
+                el.style.display = showNet ? '' : 'none';
+            });
+            invoiceItems.forEach((product, pIndex) => {
+                (product.variants || []).forEach((variant, vIndex) => {
+                    const effectiveWeight = calculateVariantEffectiveWeight(variant);
+                    const netWeightEl = document.getElementById(`row-netweight-${pIndex}-${vIndex}`);
+                    if (netWeightEl) {
+                        netWeightEl.textContent = `${formatWeightNumber(effectiveWeight)} Kg`;
+                    }
+                    const rowTotalEl = document.getElementById(`row-total-${pIndex}-${vIndex}`);
+                    if (rowTotalEl) {
+                        rowTotalEl.textContent = formatRupiah(calculateVariantRowTotal(variant));
+                    }
+                });
+            });
+            recalculateAll();
+        }
+
+        function resizeTableInput(el, minCh = 4) {
+            if (!el) return;
+            const valStr = String(el.value || el.placeholder || '');
+            const len = Math.max(minCh, valStr.length + 2);
+            el.style.width = len + 'ch';
+        }
+
+        function formatWeightNumber(num) {
+            const val = Number(num) || 0;
+            return val.toLocaleString('id-ID', { maximumFractionDigits: 2 });
+        }
+
+        function calculateVariantEffectiveWeight(variant) {
+            const showNet = document.getElementById('toggle-mcnet') ? document.getElementById('toggle-mcnet').checked : true;
+            const qty = Number(variant.qty) || 0;
+            const net = Number(variant.mcNet) || 0;
+            return showNet ? (qty * net) : qty;
+        }
+
+        function calculateVariantRowTotal(variant) {
+            const price = Number(variant.price) || 0;
+            return calculateVariantEffectiveWeight(variant) * price;
+        }
+
+        function resizeTableInput(el, minCh = 4) {
+            if (!el) return;
+            const valStr = String(el.value || el.placeholder || '');
+            const len = Math.max(minCh, valStr.length + 2);
+            el.style.width = len + 'ch';
+        }
+
+        function formatWeightNumber(num) {
+            const val = Number(num) || 0;
+            return val.toLocaleString('id-ID', { maximumFractionDigits: 2 });
+        }
+
+        function calculateVariantRowTotal(variant) {
+            const showMcNet = document.getElementById('toggle-mcnet') ? document.getElementById('toggle-mcnet').checked : true;
+            const qty = Number(variant.qty) || 0;
+            const mcNet = Number(variant.mcNet) || 0;
+            const price = Number(variant.price) || 0;
+            const effectiveWeight = showMcNet ? (qty * mcNet) : qty;
+            return effectiveWeight * price;
+        }
+
+        function handleDateChange() {
+            updateSignatureDateText();
+            // Perbarui bagian DDMMYY pada nomor invoice jika mengikuti pola INV.XXX-DDMMYY
+            const currentInv = document.getElementById('inv-number').value.trim();
+            const match = currentInv.match(/^(INV\.\d+)-(\d{6})$/i);
+            const dateVal = document.getElementById('inv-date').value;
+            if (match && dateVal) {
+                const [year, month, day] = dateVal.split('-');
+                const ddmmyy = `${day}${month}${year.slice(-2)}`;
+                document.getElementById('inv-number').value = `${match[1].toUpperCase()}-${ddmmyy}`;
+            }
+            // Otomatis sesuaikan jatuh tempo +14 hari dari tanggal invoice
+            if (dateVal) {
+                const baseDate = new Date(dateVal);
+                baseDate.setDate(baseDate.getDate() + 14);
+                const dYyyy = baseDate.getFullYear();
+                const dMm = String(baseDate.getMonth() + 1).padStart(2, '0');
+                const dDd = String(baseDate.getDate()).padStart(2, '0');
+                const dueEl = document.getElementById('inv-due-date');
+                if (dueEl) dueEl.value = `${dYyyy}-${dMm}-${dDd}`;
+            }
+        }
+
+        function updateSignatureDateText() {
+            const dateVal = document.getElementById('inv-date').value;
+            if (!dateVal) return;
+            const bulanIndo = [
+                'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+                'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+            ];
+            const [year, month, day] = dateVal.split('-');
+            const formatted = `${day} ${bulanIndo[parseInt(month, 10) - 1]} ${year}`;
+            document.getElementById('sign-date-text').textContent = formatted;
+        }
+
+        function getNextCounter() {
+            let counter = parseInt(localStorage.getItem(STORAGE_KEYS.COUNTER) || '1', 10);
+            if (isNaN(counter) || counter < 1) counter = 1;
+            return counter;
+        }
+
+        function incrementCounter() {
+            const next = getNextCounter() + 1;
+            localStorage.setItem(STORAGE_KEYS.COUNTER, String(next));
+            return next;
+        }
+
+        function generateAutoInvoiceNumber() {
+            const dateVal = document.getElementById('inv-date').value || new Date().toISOString().slice(0, 10);
+            const [year, month, day] = dateVal.split('-');
+            const ddmmyy = `${day}${month}${year.slice(-2)}`;
+            const counter = getNextCounter();
+            const paddedNum = String(counter).padStart(3, '0');
+            document.getElementById('inv-number').value = `INV.${paddedNum}-${ddmmyy}`;
+        }
+
+        // =====================================================================
+        // 2. TABEL ITEM DINAMIS & PERHITUNGAN OTOMATIS
+        // =====================================================================
+        function formatRupiah(num) {
+            const val = Math.round(Number(num) || 0);
+            return 'Rp ' + val.toLocaleString('id-ID');
+        }
+
+        function renderItemsTable() {
+            const tbody = document.getElementById('invoice-items-body');
+            tbody.innerHTML = '';
+
+            invoiceItems = normalizeInvoiceItems(invoiceItems);
+            const showMcNet = document.getElementById('toggle-mcnet') ? document.getElementById('toggle-mcnet').checked : true;
+
+            invoiceItems.forEach((product, pIndex) => {
+                const variants = product.variants;
+                const rowSpan = variants.length;
+
+                variants.forEach((variant, vIndex) => {
+                    const netWeight = calculateVariantEffectiveWeight(variant);
+                    const rowTotal = calculateVariantRowTotal(variant);
+                    const tr = document.createElement('tr');
+                    const isFirstVariant = vIndex === 0;
+                    const isLastVariant = vIndex === rowSpan - 1;
+
+                    tr.className = `hover:bg-slate-50/80 transition group ${isFirstVariant && pIndex > 0 ? 'border-t-2 border-slate-300' : ''}`;
+
+                    let mergedCellsHtml = '';
+                    if (isFirstVariant) {
+                        mergedCellsHtml = `
+                            <td rowspan="${rowSpan}" class="py-1.5 px-1.5 text-center align-middle font-semibold text-slate-600 border-r border-slate-200 bg-white whitespace-nowrap">
+                                ${pIndex + 1}
+                            </td>
+                            <td rowspan="${rowSpan}" class="py-1.5 px-2 text-center align-middle border-r border-slate-200 bg-white">
+                                <div class="flex flex-col items-center justify-center gap-1.5">
+                                    <textarea rows="1" oninput="autoResizeTextarea(this); updateProductName(${pIndex}, this.value)" placeholder="Isi nama produk..." class="table-field-input w-full min-w-[130px] px-2 py-1 text-center font-bold text-slate-900 placeholder:font-normal placeholder:text-slate-400 leading-snug overflow-hidden">${escapeHtml(product.name)}</textarea>
+                                    <button type="button" onclick="addVariantRow(${pIndex})" class="no-print inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-semibold bg-ocean-50 hover:bg-ocean-100 text-ocean-700 border border-ocean-200 transition whitespace-nowrap" title="Tambah baris Spesifikasi / Size untuk produk ini">
+                                        <i data-lucide="plus" class="w-2.5 h-2.5"></i>
+                                        <span>Tambah Size</span>
+                                    </button>
+                                </div>
+                            </td>
+                        `;
+                    }
+
+                    const deleteTitle = rowSpan > 1 ? 'Hapus baris size ini' : 'Hapus produk ini';
+                    const deleteAction = rowSpan > 1
+                        ? `removeVariantRow(${pIndex}, ${vIndex})`
+                        : `removeItemRow(${pIndex})`;
+
+                    const qtyWidth = Math.max(5, String(variant.qty ?? '').length + 3);
+                    const mcNetWidth = Math.max(5, String(variant.mcNet ?? '').length + 3);
+                    const priceWidth = Math.max(9, String(variant.price ?? '').length + 3);
+
+                    tr.innerHTML = `
+                        ${mergedCellsHtml}
+                        <td class="py-1.5 px-1.5 text-center align-middle w-[145px] max-w-[160px] ${!isLastVariant ? 'border-b border-dashed border-slate-200' : ''}">
+                            <textarea rows="1" oninput="autoResizeTextarea(this); updateVariantField(${pIndex}, ${vIndex}, 'spec', this.value)" placeholder="Isi size / grade..." class="table-field-input w-full max-w-[150px] px-1.5 py-1 text-center text-slate-800 placeholder:text-slate-400 leading-snug overflow-hidden">${escapeHtml(variant.spec)}</textarea>
+                        </td>
+                        <td class="py-1.5 px-1 text-center whitespace-nowrap ${!isLastVariant ? 'border-b border-dashed border-slate-200' : ''}">
+                            <input type="number" value="${variant.qty}" min="0" step="any" oninput="resizeTableInput(this, 5); updateVariantField(${pIndex}, ${vIndex}, 'qty', this.value)" style="width: ${qtyWidth}ch;" class="table-field-input min-w-[5ch] px-1 py-1 text-center font-mono font-semibold text-slate-900">
+                        </td>
+                        <td class="py-1.5 px-1 text-center whitespace-nowrap ${!isLastVariant ? 'border-b border-dashed border-slate-200' : ''}">
+                            <select onchange="updateVariantField(${pIndex}, ${vIndex}, 'unit', this.value)" class="table-field-input px-1.5 py-1 text-center text-slate-800 font-semibold cursor-pointer">
+                                <option value="Box" ${variant.unit === 'Box' ? 'selected' : ''}>Box</option>
+                                <option value="MC" ${variant.unit === 'MC' ? 'selected' : ''}>MC</option>
+                                <option value="Kg" ${variant.unit === 'Kg' ? 'selected' : ''}>Kg</option>
+                                <option value="Ton" ${variant.unit === 'Ton' ? 'selected' : ''}>Ton</option>
+                                <option value="Pack" ${variant.unit === 'Pack' ? 'selected' : ''}>Pack</option>
+                                <option value="Ekor" ${variant.unit === 'Ekor' ? 'selected' : ''}>Ekor</option>
+                            </select>
+                        </td>
+                        <td style="display: ${showMcNet ? '' : 'none'};" class="col-net py-1.5 px-1 text-center whitespace-nowrap ${!isLastVariant ? 'border-b border-dashed border-slate-200' : ''}">
+                            <input type="number" value="${variant.mcNet}" min="0" step="any" oninput="resizeTableInput(this, 5); updateVariantField(${pIndex}, ${vIndex}, 'mcNet', this.value)" style="width: ${mcNetWidth}ch;" class="table-field-input min-w-[5ch] px-1 py-1 text-center font-mono font-semibold text-slate-900">
+                        </td>
+                        <td class="py-1.5 px-1.5 text-center font-mono font-semibold text-slate-800 whitespace-nowrap ${!isLastVariant ? 'border-b border-dashed border-slate-200' : ''}" id="row-netweight-${pIndex}-${vIndex}">
+                            ${formatWeightNumber(netWeight)} Kg
+                        </td>
+                        <td class="py-1.5 px-1.5 text-center whitespace-nowrap ${!isLastVariant ? 'border-b border-dashed border-slate-200' : ''}">
+                            <input type="number" value="${variant.price}" min="0" step="any" oninput="resizeTableInput(this, 9); updateVariantField(${pIndex}, ${vIndex}, 'price', this.value)" style="width: ${priceWidth}ch;" class="table-field-input min-w-[9ch] px-1.5 py-1 text-center font-mono font-semibold text-slate-900">
+                        </td>
+                        <td class="py-1.5 px-2 text-center font-mono font-bold text-navy-950 whitespace-nowrap ${!isLastVariant ? 'border-b border-dashed border-slate-200' : ''}" id="row-total-${pIndex}-${vIndex}">
+                            ${formatRupiah(rowTotal)}
+                        </td>
+                        <td class="no-print py-1.5 px-1 text-center whitespace-nowrap ${!isLastVariant ? 'border-b border-dashed border-slate-200' : ''}">
+                            <button type="button" onclick="${deleteAction}" class="p-0.5 text-slate-400 hover:text-rose-600 rounded transition" title="${deleteTitle}">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            });
+
+            // Sesuaikan tinggi textarea nama produk setelah dirender
+            tbody.querySelectorAll('textarea').forEach(ta => autoResizeTextarea(ta));
+            lucide.createIcons();
+        }
+
+        function updateProductName(pIndex, value) {
+            if (!invoiceItems[pIndex]) return;
+            invoiceItems[pIndex].name = value;
+        }
+
+        function updateVariantField(pIndex, vIndex, field, value) {
+            const product = invoiceItems[pIndex];
+            if (!product || !product.variants[vIndex]) return;
+
+            if (field === 'qty' || field === 'price' || field === 'mcNet') {
+                product.variants[vIndex][field] = parseFloat(value) || 0;
+            } else {
+                product.variants[vIndex][field] = value;
+            }
+
+            const variant = product.variants[vIndex];
+            const netWeight = calculateVariantEffectiveWeight(variant);
+            const netWeightEl = document.getElementById(`row-netweight-${pIndex}-${vIndex}`);
+            if (netWeightEl) {
+                netWeightEl.textContent = `${formatWeightNumber(netWeight)} Kg`;
+            }
+
+            const rowTotal = calculateVariantRowTotal(variant);
+            const rowTotalEl = document.getElementById(`row-total-${pIndex}-${vIndex}`);
+            if (rowTotalEl) {
+                rowTotalEl.textContent = formatRupiah(rowTotal);
+            }
+            recalculateAll();
+        }
+
+        function addVariantRow(pIndex) {
+            const product = invoiceItems[pIndex];
+            if (!product) return;
+            const lastVariant = product.variants[product.variants.length - 1];
+            product.variants.push({
+                id: Date.now() + Math.random(),
+                spec: '',
+                qty: 0,
+                unit: lastVariant ? lastVariant.unit : 'Box',
+                mcNet: lastVariant ? lastVariant.mcNet : 10,
+                price: lastVariant ? lastVariant.price : 0
+            });
+            renderItemsTable();
+            recalculateAll();
+        }
+
+        function removeVariantRow(pIndex, vIndex) {
+            const product = invoiceItems[pIndex];
+            if (!product) return;
+            if (product.variants.length <= 1) {
+                removeItemRow(pIndex);
+                return;
+            }
+            product.variants.splice(vIndex, 1);
+            renderItemsTable();
+            recalculateAll();
+        }
+
+        function addItemRow() {
+            invoiceItems.push({
+                id: Date.now(),
+                name: '',
+                variants: [
+                    { id: Date.now() + 1, spec: '', qty: 1, unit: 'Box', mcNet: 10, price: 0 }
+                ]
+            });
+            renderItemsTable();
+            recalculateAll();
+        }
+
+        // Helper Input Nominal (Diskon, Freight Cost, Uang Muka) dengan Format Ribuan & Lebar Dinamis
+        function resizeNumericInput(el) {
+            if (!el) return;
+            const len = Math.max(4, (el.value || '0').length + 1);
+            el.style.width = len + 'ch';
+        }
+
+        function getNumericInputValue(elementId) {
+            const el = document.getElementById(elementId);
+            const raw = el ? (el.value || '0') : '0';
+            const digits = raw.replace(/\D/g, '');
+            return Math.max(0, parseInt(digits, 10) || 0);
+        }
+
+        function handleNumberInput(el) {
+            const digits = (el.value || '').replace(/\D/g, '');
+            const num = parseInt(digits, 10) || 0;
+            el.value = num > 0 ? num.toLocaleString('id-ID') : (digits === '' ? '' : '0');
+            resizeNumericInput(el);
+            recalculateAll();
+        }
+
+        function formatNumberBlur(el) {
+            const digits = (el.value || '').replace(/\D/g, '');
+            const num = parseInt(digits, 10) || 0;
+            el.value = num.toLocaleString('id-ID');
+            resizeNumericInput(el);
+            recalculateAll();
+        }
+
+        function quickAddProduct(name, spec, unit, price) {
+            const defaultMcNet = (unit === 'Box' || unit === 'MC') ? 10 : 1;
+            const defaultQty = (unit === 'Box' || unit === 'MC') ? 10 : 100;
+
+            // Jika produk dengan nama yang sama sudah ada, tambahkan sebagai varian size baru
+            const existingProduct = invoiceItems.find(p => p.name.trim().toLowerCase() === name.trim().toLowerCase());
+            if (existingProduct) {
+                existingProduct.variants.push({
+                    id: Date.now() + Math.random(),
+                    spec,
+                    qty: defaultQty,
+                    unit,
+                    mcNet: defaultMcNet,
+                    price
+                });
+                renderItemsTable();
+                recalculateAll();
+                showToast(`Size baru ditambahkan ke "${name}"`, 'info');
+                return;
+            }
+
+            // Jika baris produk terakhir masih kosong, isi produk tersebut
+            const last = invoiceItems[invoiceItems.length - 1];
+            if (last && !last.name && last.variants.length === 1 && last.variants[0].price === 0) {
+                last.name = name;
+                last.variants[0] = {
+                    id: Date.now() + 1,
+                    spec,
+                    qty: defaultQty,
+                    unit,
+                    mcNet: defaultMcNet,
+                    price
+                };
+            } else {
+                invoiceItems.push({
+                    id: Date.now(),
+                    name,
+                    variants: [
+                        { id: Date.now() + 1, spec, qty: defaultQty, unit, mcNet: defaultMcNet, price }
+                    ]
+                });
+            }
+            renderItemsTable();
+            recalculateAll();
+            showToast(`Produk "${name}" ditambahkan`, 'info');
+        }
+
+        function removeItemRow(index) {
+            if (invoiceItems.length <= 1) {
+                showToast('Minimal harus terdapat 1 produk pada invoice.', 'warning');
+                return;
+            }
+            invoiceItems.splice(index, 1);
+            renderItemsTable();
+            recalculateAll();
+        }
+
+        function recalculateAll() {
+            const subtotal = invoiceItems.reduce((sum, product) => {
+                const variants = Array.isArray(product.variants) ? product.variants : [];
+                const prodSum = variants.reduce((vSum, v) => vSum + calculateVariantRowTotal(v), 0);
+                return sum + prodSum;
+            }, 0);
+
+            const includeDiscount = document.getElementById('toggle-discount').checked;
+            const rowDiscount = document.getElementById('row-discount');
+            if (includeDiscount) {
+                rowDiscount.classList.remove('hidden');
+                rowDiscount.classList.add('flex');
+            } else {
+                rowDiscount.classList.add('hidden');
+                rowDiscount.classList.remove('flex');
+            }
+            const discount = includeDiscount ? getNumericInputValue('input-discount') : 0;
+
+            const includeFreight = document.getElementById('toggle-freight').checked;
+            const rowFreight = document.getElementById('row-freight');
+            if (includeFreight) {
+                rowFreight.classList.remove('hidden');
+                rowFreight.classList.add('flex');
+            } else {
+                rowFreight.classList.add('hidden');
+                rowFreight.classList.remove('flex');
+            }
+            const freightCost = includeFreight ? getNumericInputValue('input-freight') : 0;
+
+            const dpp = Math.max(0, (subtotal - discount) + freightCost);
+
+            const includePpn = document.getElementById('toggle-ppn').checked;
+            const ppnAmount = includePpn ? Math.round(dpp * 0.11) : 0;
+
+            const rowPpn = document.getElementById('row-ppn');
+            if (includePpn) {
+                rowPpn.classList.remove('hidden');
+                rowPpn.classList.add('flex');
+            } else {
+                rowPpn.classList.add('hidden');
+                rowPpn.classList.remove('flex');
+            }
+
+            const grandTotal = Math.max(0, dpp + ppnAmount);
+
+            const includeDp = document.getElementById('toggle-dp').checked;
+            const rowDp = document.getElementById('row-dp');
+            if (includeDp) {
+                rowDp.classList.remove('hidden');
+                rowDp.classList.add('flex');
+            } else {
+                rowDp.classList.add('hidden');
+                rowDp.classList.remove('flex');
+            }
+            const dpAmount = includeDp ? getNumericInputValue('input-dp') : 0;
+            const rawBalance = grandTotal - dpAmount;
+            const balanceDue = rawBalance;
+
+            const rowBalance = document.getElementById('row-balance-due');
+            const labelBalance = document.getElementById('label-balance-due');
+            const summaryBalance = document.getElementById('summary-balance');
+
+            if (includeDp && dpAmount > 0) {
+                rowBalance.classList.remove('hidden');
+                rowBalance.classList.add('flex');
+
+                if (rawBalance < 0) {
+                    rowBalance.classList.remove('text-ocean-700');
+                    rowBalance.classList.add('text-emerald-700');
+                    labelBalance.textContent = 'Lebih Bayar DP (Overpayment)';
+                    summaryBalance.textContent = '- ' + formatRupiah(Math.abs(rawBalance));
+                } else {
+                    rowBalance.classList.remove('text-emerald-700');
+                    rowBalance.classList.add('text-ocean-700');
+                    labelBalance.textContent = 'Sisa Tagihan (Balance Due)';
+                    summaryBalance.textContent = formatRupiah(rawBalance);
+                }
+            } else {
+                rowBalance.classList.add('hidden');
+                rowBalance.classList.remove('flex');
+            }
+
+            document.getElementById('summary-subtotal').textContent = formatRupiah(subtotal);
+            document.getElementById('summary-ppn').textContent = formatRupiah(ppnAmount);
+            document.getElementById('summary-grandtotal').textContent = formatRupiah(grandTotal);
+
+            // Update Terbilang (menggunakan selisih tagihan/lebih bayar jika ada DP, atau grandTotal)
+            const targetTerbilang = (includeDp && dpAmount > 0) ? Math.abs(rawBalance) : grandTotal;
+            const prefixTerbilang = (includeDp && dpAmount > 0 && rawBalance < 0) ? 'Lebih Bayar ' : '';
+            document.getElementById('terbilang-text').textContent = prefixTerbilang + convertToTerbilang(targetTerbilang) + ' Rupiah';
+
+            return { subtotal, discount, freightCost, ppnAmount, grandTotal, dpAmount, balanceDue };
+        }
+
+        function resetFreightCost() {
+            const el = document.getElementById('input-freight');
+            el.value = '0';
+            resizeNumericInput(el);
+            recalculateAll();
+        }
+
+        // =====================================================================
+        // 3. FUNGSI TERBILANG BAHASA INDONESIA
+        // =====================================================================
+        function convertToTerbilang(nilai) {
+            nilai = Math.floor(Math.abs(Number(nilai) || 0));
+            if (nilai === 0) return 'Nol';
+
+            const huruf = ['', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam', 'Tujuh', 'Delapan', 'Sembilan', 'Sepuluh', 'Sebelas'];
+            
+            function terbilangRekursif(n) {
+                if (n < 12) return ' ' + huruf[n];
+                if (n < 20) return terbilangRekursif(n - 10) + ' Belas';
+                if (n < 100) return terbilangRekursif(Math.floor(n / 10)) + ' Puluh' + terbilangRekursif(n % 10);
+                if (n < 200) return ' Seratus' + terbilangRekursif(n - 100);
+                if (n < 1000) return terbilangRekursif(Math.floor(n / 100)) + ' Ratus' + terbilangRekursif(n % 100);
+                if (n < 2000) return ' Seribu' + terbilangRekursif(n - 1000);
+                if (n < 1000000) return terbilangRekursif(Math.floor(n / 1000)) + ' Ribu' + terbilangRekursif(n % 1000);
+                if (n < 1000000000) return terbilangRekursif(Math.floor(n / 1000000)) + ' Juta' + terbilangRekursif(n % 1000000);
+                if (n < 1000000000000) return terbilangRekursif(Math.floor(n / 1000000000)) + ' Miliar' + terbilangRekursif(n % 1000000000);
+                return terbilangRekursif(Math.floor(n / 1000000000000)) + ' Triliun' + terbilangRekursif(n % 1000000000000);
+            }
+
+            return terbilangRekursif(nilai).trim().replace(/\s+/g, ' ');
+        }
+
+        // =====================================================================
+        // 4. PENGATURAN REKENING BANK (SIMPAN & MUAT DEFAULT)
+        // =====================================================================
+        function saveBankSettings() {
+            const bankData = {
+                bankName: document.getElementById('bank-name').value,
+                bankSwift: document.getElementById('bank-swift').value,
+                bankAccount: document.getElementById('bank-account').value,
+                bankHolder: document.getElementById('bank-holder').value,
+                compAddress: document.getElementById('comp-address').value,
+                compPhone: document.getElementById('comp-phone').value,
+                compEmail: document.getElementById('comp-email').value,
+                compNpwp: document.getElementById('comp-npwp').value,
+                signName: document.getElementById('sign-name').value,
+                signTitle: document.getElementById('sign-title').value
+            };
+            localStorage.setItem(STORAGE_KEYS.BANK, JSON.stringify(bankData));
+            showToast('Informasi Rekening & Perusahaan disimpan sebagai default!', 'success');
+        }
+
+        function loadBankSettings() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.BANK));
+                if (!saved) return;
+                if (saved.bankName) document.getElementById('bank-name').value = saved.bankName;
+                if (saved.bankSwift) document.getElementById('bank-swift').value = saved.bankSwift;
+                if (saved.bankAccount) document.getElementById('bank-account').value = saved.bankAccount;
+                if (saved.bankHolder) document.getElementById('bank-holder').value = saved.bankHolder;
+                if (saved.compAddress) document.getElementById('comp-address').value = saved.compAddress;
+                if (saved.compPhone) document.getElementById('comp-phone').value = saved.compPhone;
+                if (saved.compEmail) document.getElementById('comp-email').value = saved.compEmail;
+                if (saved.compNpwp) document.getElementById('comp-npwp').value = saved.compNpwp;
+                if (saved.signName) document.getElementById('sign-name').value = saved.signName;
+                if (saved.signTitle) document.getElementById('sign-title').value = saved.signTitle;
+            } catch (e) {
+                console.error('Gagal memuat pengaturan bank:', e);
+            }
+        }
+
+        // =====================================================================
+        // 5. SIMPAN KE REKAP, RESET / INVOICE BARU, & CETAK PDF
+        // =====================================================================
+        function getRekapList() {
+            try {
+                return JSON.parse(localStorage.getItem(STORAGE_KEYS.REKAP)) || [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveInvoiceToRekap() {
+            const invNumber = document.getElementById('inv-number').value.trim();
+            const custName = document.getElementById('cust-name').value.trim();
+
+            if (!invNumber) {
+                showToast('Nomor Invoice tidak boleh kosong!', 'error');
+                return;
+            }
+            if (!custName) {
+                showToast('Harap isi Nama Perusahaan / Customer terlebih dahulu.', 'warning');
+                document.getElementById('cust-name').focus();
+                return;
+            }
+
+            const totals = recalculateAll();
+            const invoiceRecord = {
+                invNumber,
+                invDate: document.getElementById('inv-date').value,
+                includeDueDate: document.getElementById('toggle-duedate').checked,
+                includeMcNet: document.getElementById('toggle-mcnet').checked,
+                invDueDate: document.getElementById('inv-due-date').value,
+                invPo: document.getElementById('inv-po').value,
+                status: document.getElementById('inv-status').value,
+                custName,
+                custAddress: document.getElementById('cust-address').value,
+                custContact: document.getElementById('cust-contact').value,
+                shipDestination: document.getElementById('ship-destination').value,
+                shipMethod: document.getElementById('ship-method').value,
+                shipTerms: document.getElementById('ship-terms').value,
+                shipNotes: document.getElementById('ship-notes').value,
+                items: JSON.parse(JSON.stringify(invoiceItems)),
+                includeDiscount: document.getElementById('toggle-discount').checked,
+                discount: totals.discount,
+                includeFreight: document.getElementById('toggle-freight').checked,
+                freightCost: totals.freightCost,
+                includePpn: document.getElementById('toggle-ppn').checked,
+                ppnAmount: totals.ppnAmount,
+                includeDp: document.getElementById('toggle-dp').checked,
+                dpAmount: totals.dpAmount,
+                grandTotal: totals.grandTotal,
+                balanceDue: totals.balanceDue,
+                bankName: document.getElementById('bank-name').value,
+                bankSwift: document.getElementById('bank-swift').value,
+                bankAccount: document.getElementById('bank-account').value,
+                bankHolder: document.getElementById('bank-holder').value,
+                footerNotes: document.getElementById('inv-footer-notes').value,
+                savedAt: new Date().toISOString()
+            };
+
+            const list = getRekapList();
+            const existingIndex = list.findIndex(item => item.invNumber === invNumber);
+
+            if (existingIndex >= 0) {
+                list[existingIndex] = invoiceRecord;
+                showToast(`Invoice ${invNumber} berhasil diperbarui di Rekap!`, 'success');
+            } else {
+                list.unshift(invoiceRecord);
+                incrementCounter(); // Naikkan counter otomatis untuk invoice berikutnya
+                showToast(`Invoice ${invNumber} tersimpan ke Rekap! Nomor urut berikutnya telah disiapkan.`, 'success');
+            }
+
+            localStorage.setItem(STORAGE_KEYS.REKAP, JSON.stringify(list));
+            updateRekapBadge();
+        }
+
+        function confirmNewInvoice() {
+            openConfirmModal(
+                'Buat Invoice Baru?',
+                'Form pelanggan dan item akan dikosongkan dan Nomor Invoice akan dinaikkan ke nomor urut berikutnya. Pastikan invoice saat ini sudah disimpan jika diperlukan.',
+                () => {
+                    resetFormForNewInvoice();
+                }
+            );
+        }
+
+        function resetFormForNewInvoice() {
+            // Cek apakah nomor saat ini sudah tersimpan di rekap; jika belum dan user klik Invoice Baru, tetap naikkan nomor urut
+            const currentInv = document.getElementById('inv-number').value;
+            const list = getRekapList();
+            const isAlreadySaved = list.some(item => item.invNumber === currentInv);
+            if (!isAlreadySaved) {
+                incrementCounter();
+            }
+
+            initDates();
+            generateAutoInvoiceNumber();
+
+            document.getElementById('inv-po').value = '';
+            document.getElementById('inv-status').value = 'Belum Lunas';
+            document.getElementById('toggle-duedate').checked = true;
+            toggleDueDateRow();
+            document.getElementById('toggle-mcnet').checked = true;
+            toggleMcNetColumns();
+            document.getElementById('cust-name').value = '';
+            document.getElementById('cust-address').value = '';
+            document.getElementById('cust-contact').value = '';
+            document.getElementById('ship-destination').value = '';
+            document.getElementById('ship-method').value = '';
+            document.getElementById('ship-terms').value = '';
+            document.getElementById('ship-notes').value = '';
+            document.getElementById('input-discount').value = '0';
+            document.getElementById('input-freight').value = '0';
+            document.getElementById('input-dp').value = '0';
+            resizeNumericInput(document.getElementById('input-discount'));
+            resizeNumericInput(document.getElementById('input-freight'));
+            resizeNumericInput(document.getElementById('input-dp'));
+            document.getElementById('toggle-discount').checked = false;
+            document.getElementById('toggle-freight').checked = false;
+            document.getElementById('toggle-ppn').checked = false;
+            document.getElementById('toggle-dp').checked = false;
+
+            invoiceItems = [
+                {
+                    id: Date.now(),
+                    name: '',
+                    variants: [{ id: Date.now() + 1, spec: '', qty: 1, unit: 'Box', mcNet: 10, price: 0 }]
+                }
+            ];
+
+            renderItemsTable();
+            recalculateAll();
+            showToast(`Form siap untuk Invoice Baru (${document.getElementById('inv-number').value})`, 'info');
+        }
+
+        function printInvoice() {
+            // Pastikan tampilan editor aktif jika user menekan cetak saat berada di tab Rekap
+            const viewEditor = document.getElementById('view-editor');
+            if (viewEditor && viewEditor.classList.contains('hidden')) {
+                switchTab('editor');
+            }
+
+            // Perbarui waktu cetak tepat saat tombol cetak ditekan
+            updatePrintTimestamp();
+
+            // Sesuaikan tinggi semua textarea agar teks panjang tidak terpotong saat cetak
+            document.querySelectorAll('textarea').forEach(ta => autoResizeTextarea(ta));
+
+            window.print();
+        }
+
+        function switchTab(tabName) {
+            const viewEditor = document.getElementById('view-editor');
+            const viewRekap = document.getElementById('view-rekap');
+            const toolbarActions = document.getElementById('editor-toolbar-actions');
+            const btnEditor = document.getElementById('tab-btn-editor');
+            const btnRekap = document.getElementById('tab-btn-rekap');
+
+            if (tabName === 'rekap') {
+                viewEditor.classList.add('hidden');
+                viewRekap.classList.remove('hidden');
+                toolbarActions.classList.add('hidden');
+
+                btnRekap.classList.add('bg-ocean-600', 'text-white', 'font-semibold', 'shadow-xs');
+                btnRekap.classList.remove('text-navy-200', 'font-medium');
+
+                btnEditor.classList.remove('bg-ocean-600', 'text-white', 'font-semibold', 'shadow-xs');
+                btnEditor.classList.add('text-navy-200', 'font-medium');
+
+                renderRekapTable();
+            } else {
+                viewRekap.classList.add('hidden');
+                viewEditor.classList.remove('hidden');
+                toolbarActions.classList.remove('hidden');
+
+                btnEditor.classList.add('bg-ocean-600', 'text-white', 'font-semibold', 'shadow-xs');
+                btnEditor.classList.remove('text-navy-200', 'font-medium');
+
+                btnRekap.classList.remove('bg-ocean-600', 'text-white', 'font-semibold', 'shadow-xs');
+                btnRekap.classList.add('text-navy-200', 'font-medium');
+
+                initAutoResizeTextareas();
+            }
+            lucide.createIcons();
+        }
+
+        function updateRekapBadge() {
+            const list = getRekapList();
+            document.getElementById('rekap-badge').textContent = list.length;
+        }
+
+        function renderRekapTable() {
+            const list = getRekapList();
+            const searchQuery = (document.getElementById('rekap-search').value || '').toLowerCase();
+            const filterStatus = document.getElementById('rekap-filter-status').value;
+
+            // Hitung Statistik Keseluruhan
+            let totalOmzet = 0;
+            let paidAmount = 0;
+            let paidCount = 0;
+            let unpaidAmount = 0;
+            let unpaidCount = 0;
+
+            list.forEach(inv => {
+                const total = Number(inv.grandTotal) || 0;
+                totalOmzet += total;
+                if (inv.status === 'Lunas') {
+                    paidAmount += total;
+                    paidCount++;
+                } else {
+                    const sisa = inv.status === 'DP / Sebagian' ? (Number(inv.balanceDue) || total) : total;
+                    unpaidAmount += sisa;
+                    unpaidCount++;
+                }
+            });
+
+            document.getElementById('stat-total-count').textContent = list.length;
+            document.getElementById('stat-total-amount').textContent = formatRupiah(totalOmzet);
+            document.getElementById('stat-paid-amount').textContent = formatRupiah(paidAmount);
+            document.getElementById('stat-paid-count').textContent = `${paidCount} invoice lunas`;
+            document.getElementById('stat-unpaid-amount').textContent = formatRupiah(unpaidAmount);
+            document.getElementById('stat-unpaid-count').textContent = `${unpaidCount} invoice tertunda`;
+
+            // Filter Data
+            const filtered = list.filter(inv => {
+                const matchSearch = inv.invNumber.toLowerCase().includes(searchQuery) ||
+                                    (inv.custName || '').toLowerCase().includes(searchQuery);
+                const matchStatus = filterStatus === 'ALL' || inv.status === filterStatus;
+                return matchSearch && matchStatus;
+            });
+
+            const tbody = document.getElementById('rekap-table-body');
+            const emptyState = document.getElementById('rekap-empty-state');
+            tbody.innerHTML = '';
+
+            if (filtered.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            } else {
+                emptyState.classList.add('hidden');
+            }
+
+            filtered.forEach(inv => {
+                const normalized = normalizeInvoiceItems(inv.items);
+                const firstProd = normalized[0];
+                const firstItem = firstProd ? firstProd.name : '-';
+                const totalVariants = normalized.reduce((acc, p) => acc + p.variants.length, 0);
+                const extraCount = totalVariants > 1 ? ` (+${totalVariants - 1} varian/item)` : '';
+
+                let badgeClass = 'bg-amber-100 text-amber-800 border-amber-200';
+                if (inv.status === 'Lunas') badgeClass = 'bg-emerald-100 text-emerald-800 border-emerald-200';
+                if (inv.status === 'DP / Sebagian') badgeClass = 'bg-sky-100 text-sky-800 border-sky-200';
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 transition';
+                tr.innerHTML = `
+                    <td class="py-3.5 px-4 font-mono font-bold text-navy-900 text-xs whitespace-nowrap">${escapeHtml(inv.invNumber)}</td>
+                    <td class="py-3.5 px-4 text-slate-600 text-xs whitespace-nowrap">${escapeHtml(inv.invDate)}</td>
+                    <td class="py-3.5 px-4">
+                        <div class="font-bold text-slate-900 text-xs">${escapeHtml(inv.custName)}</div>
+                        <div class="text-[11px] text-slate-400 truncate max-w-[180px]">${escapeHtml(inv.shipDestination || inv.custAddress || '')}</div>
+                    </td>
+                    <td class="py-3.5 px-4 text-xs text-slate-600">
+                        <span class="font-medium text-slate-800">${escapeHtml(firstItem)}</span>
+                        <span class="text-slate-400 text-[11px]">${extraCount}</span>
+                    </td>
+                    <td class="py-3.5 px-4 text-right font-mono font-bold text-navy-950 text-xs whitespace-nowrap">
+                        ${formatRupiah(inv.grandTotal)}
+                    </td>
+                    <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                        <select onchange="changeRekapStatus('${escapeHtml(inv.invNumber)}', this.value)" class="text-[11px] font-bold px-2.5 py-1 rounded-full border cursor-pointer focus:outline-none ${badgeClass}">
+                            <option value="Belum Lunas" ${inv.status === 'Belum Lunas' ? 'selected' : ''}>Belum Lunas</option>
+                            <option value="DP / Sebagian" ${inv.status === 'DP / Sebagian' ? 'selected' : ''}>DP / Sebagian</option>
+                            <option value="Lunas" ${inv.status === 'Lunas' ? 'selected' : ''}>Lunas</option>
+                        </select>
+                    </td>
+                    <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                        <div class="inline-flex items-center gap-1.5">
+                            <button onclick="loadInvoiceFromRekap('${escapeHtml(inv.invNumber)}')" class="px-2.5 py-1.5 rounded-lg bg-navy-50 hover:bg-navy-100 text-navy-800 text-xs font-semibold transition inline-flex items-center gap-1" title="Buka di Editor untuk Edit / Cetak Ulang">
+                                <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                                <span>Buka / Cetak</span>
+                            </button>
+                            <button onclick="confirmDeleteRekap('${escapeHtml(inv.invNumber)}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Hapus dari Rekap">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            lucide.createIcons();
+        }
+
+        function changeRekapStatus(invNumber, newStatus) {
+            const list = getRekapList();
+            const idx = list.findIndex(item => item.invNumber === invNumber);
+            if (idx >= 0) {
+                list[idx].status = newStatus;
+                localStorage.setItem(STORAGE_KEYS.REKAP, JSON.stringify(list));
+                renderRekapTable();
+                showToast(`Status ${invNumber} diubah menjadi "${newStatus}"`, 'success');
+            }
+        }
+
+        function loadInvoiceFromRekap(invNumber) {
+            const list = getRekapList();
+            const inv = list.find(item => item.invNumber === invNumber);
+            if (!inv) return;
+
+            document.getElementById('inv-number').value = inv.invNumber;
+            document.getElementById('inv-date').value = inv.invDate;
+            document.getElementById('inv-due-date').value = inv.invDueDate || inv.invDate;
+            document.getElementById('toggle-duedate').checked = inv.includeDueDate !== undefined ? Boolean(inv.includeDueDate) : Boolean(inv.invDueDate);
+            toggleDueDateRow();
+            document.getElementById('toggle-mcnet').checked = inv.includeMcNet !== undefined ? Boolean(inv.includeMcNet) : true;
+            document.getElementById('inv-po').value = inv.invPo || '';
+            document.getElementById('inv-status').value = inv.status || 'Belum Lunas';
+
+            document.getElementById('cust-name').value = inv.custName || '';
+            document.getElementById('cust-address').value = inv.custAddress || '';
+            document.getElementById('cust-contact').value = inv.custContact || '';
+
+            document.getElementById('ship-destination').value = inv.shipDestination || '';
+            document.getElementById('ship-method').value = inv.shipMethod || '';
+            document.getElementById('ship-terms').value = inv.shipTerms || '';
+            document.getElementById('ship-notes').value = inv.shipNotes || '';
+
+            document.getElementById('input-discount').value = (Number(inv.discount) || 0).toLocaleString('id-ID');
+            document.getElementById('input-freight').value = (Number(inv.freightCost) || 0).toLocaleString('id-ID');
+            document.getElementById('input-dp').value = (Number(inv.dpAmount) || 0).toLocaleString('id-ID');
+            resizeNumericInput(document.getElementById('input-discount'));
+            resizeNumericInput(document.getElementById('input-freight'));
+            resizeNumericInput(document.getElementById('input-dp'));
+            document.getElementById('toggle-discount').checked = inv.includeDiscount !== undefined ? Boolean(inv.includeDiscount) : (Number(inv.discount) > 0);
+            document.getElementById('toggle-freight').checked = inv.includeFreight !== undefined ? Boolean(inv.includeFreight) : (Number(inv.freightCost) > 0);
+            document.getElementById('toggle-ppn').checked = Boolean(inv.includePpn);
+            document.getElementById('toggle-dp').checked = inv.includeDp !== undefined ? Boolean(inv.includeDp) : (Number(inv.dpAmount) > 0);
+
+            if (inv.bankName) document.getElementById('bank-name').value = inv.bankName;
+            if (inv.bankSwift) document.getElementById('bank-swift').value = inv.bankSwift;
+            if (inv.bankAccount) document.getElementById('bank-account').value = inv.bankAccount;
+            if (inv.bankHolder) document.getElementById('bank-holder').value = inv.bankHolder;
+            if (inv.footerNotes) document.getElementById('inv-footer-notes').value = inv.footerNotes;
+
+            invoiceItems = normalizeInvoiceItems(inv.items || []);
+            updateSignatureDateText();
+            renderItemsTable();
+            toggleMcNetColumns();
+            recalculateAll();
+
+            switchTab('editor');
+            showToast(`Invoice ${invNumber} dimuat ke editor.`, 'info');
+        }
+
+        function confirmDeleteRekap(invNumber) {
+            openConfirmModal(
+                'Hapus Data Invoice?',
+                `Apakah Anda yakin ingin menghapus ${invNumber} dari rekapitulasi? Tindakan ini tidak dapat dibatalkan.`,
+                () => {
+                    const list = getRekapList().filter(item => item.invNumber !== invNumber);
+                    localStorage.setItem(STORAGE_KEYS.REKAP, JSON.stringify(list));
+                    updateRekapBadge();
+                    renderRekapTable();
+                    showToast(`Invoice ${invNumber} berhasil dihapus.`, 'info');
+                }
+            );
+        }
+
+        function exportRekapToCSV() {
+            const list = getRekapList();
+            if (list.length === 0) {
+                showToast('Tidak ada data rekap untuk di-export.', 'warning');
+                return;
+            }
+
+            const headers = ['No. Invoice', 'Tanggal Invoice', 'Jatuh Tempo', 'Customer / Buyer', 'Tujuan Pengiriman', 'Detail Produk', 'Subtotal (Rp)', 'Diskon (Rp)', 'Freight Cost (Rp)', 'PPN (Rp)', 'Grand Total (Rp)', 'DP (Rp)', 'Sisa Tagihan (Rp)', 'Status'];
+            
+            const rows = list.map(inv => {
+                const normalized = normalizeInvoiceItems(inv.items);
+                const useMcNet = inv.includeMcNet !== undefined ? Boolean(inv.includeMcNet) : true;
+                const subtotal = normalized.reduce((s, p) => s + p.variants.reduce((vs, v) => {
+                    const effectiveWeight = useMcNet ? ((Number(v.qty) || 0) * (Number(v.mcNet) || 0)) : (Number(v.qty) || 0);
+                    return vs + (effectiveWeight * (Number(v.price) || 0));
+                }, 0), 0);
+                const produkSummary = normalized.map(p => {
+                    const detailSizes = p.variants.map(v => {
+                        const nw = (Number(v.qty) || 0) * (Number(v.mcNet) || 0);
+                        return useMcNet
+                            ? `${v.spec || 'Standard'}: ${v.qty} ${v.unit} (${nw} Kg)`
+                            : `${v.spec || 'Standard'}: ${v.qty} ${v.unit}`;
+                    }).join(', ');
+                    return `${p.name} [${detailSizes}]`;
+                }).join('; ');
+                return [
+                    inv.invNumber,
+                    inv.invDate,
+                    inv.includeDueDate !== false ? (inv.invDueDate || '-') : '-',
+                    `"${(inv.custName || '').replace(/"/g, '""')}"`,
+                    `"${(inv.shipDestination || '').replace(/"/g, '""')}"`,
+                    `"${produkSummary.replace(/"/g, '""')}"`,
+                    subtotal,
+                    inv.discount || 0,
+                    inv.freightCost || 0,
+                    inv.ppnAmount || 0,
+                    inv.grandTotal || 0,
+                    inv.dpAmount || 0,
+                    inv.balanceDue || 0,
+                    inv.status
+                ].join(',');
+            });
+
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            const todayStr = new Date().toISOString().slice(0, 10);
+
+            link.setAttribute('href', url);
+            link.setAttribute('download', `Rekap_Invoice_PT_Marindo_Jaya_Maros_${todayStr}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast('File CSV Rekap Invoice berhasil diunduh!', 'success');
+        }
+
+        // =====================================================================
+        // 7. UTILITIES: TOAST & CUSTOM MODAL (PENGGANTI ALERT & CONFIRM)
+        // =====================================================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            let colors = 'bg-navy-900 text-white border-navy-700';
+            let iconName = 'info';
+            if (type === 'success') {
+                colors = 'bg-emerald-700 text-white border-emerald-600';
+                iconName = 'check-circle-2';
+            } else if (type === 'warning') {
+                colors = 'bg-amber-600 text-white border-amber-500';
+                iconName = 'alert-circle';
+            } else if (type === 'error') {
+                colors = 'bg-rose-700 text-white border-rose-600';
+                iconName = 'x-circle';
+            }
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-medium transform transition-all duration-300 translate-y-2 opacity-0 ${colors}`;
+            toast.innerHTML = `
+                <i data-lucide="${iconName}" class="w-4 h-4 shrink-0"></i>
+                <span class="flex-1">${escapeHtml(message)}</span>
+            `;
+
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        function openConfirmModal(title, message, onConfirm) {
+            const modal = document.getElementById('confirm-modal');
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+
+            const btnOk = document.getElementById('confirm-ok');
+            const btnCancel = document.getElementById('confirm-cancel');
+
+            const cleanup = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                btnOk.onclick = null;
+                btnCancel.onclick = null;
+            };
+
+            btnCancel.onclick = cleanup;
+            btnOk.onclick = () => {
+                cleanup();
+                if (typeof onConfirm === 'function') onConfirm();
+            };
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
+</body>
+</html>
